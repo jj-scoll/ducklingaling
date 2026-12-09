@@ -1,0 +1,44 @@
+[
+ {
+  "query": "Q1 Monthly gross sales (store dashboard)",
+  "rows": 24,
+  "median_ms": 161884.9,
+  "min_ms": 157382.8
+ },
+ {
+  "query": "Q2 Top 20 products by revenue",
+  "rows": 20,
+  "median_ms": 70457.2,
+  "min_ms": 70411.8
+ },
+ {
+  "query": "Q3 Sales by country and channel",
+  "rows": 40,
+  "median_ms": 71762.4,
+  "min_ms": 69276.5
+ },
+ {
+  "query": "Q4 Repeat-customer rate by first-order month (cohorts)",
+  "rows": 24,
+  "median_ms": 86572.2,
+  "min_ms": 86074.9
+ },
+ {
+  "query": "Q5 Average order value by status, last 90 days",
+  "rows": 4,
+  "median_ms": 41552.6,
+  "min_ms": 41540.9
+ },
+ {
+  "query": "Q6 Top vendors by units sold to Canadian customers in Q4 2024",
+  "rows": 10,
+  "median_ms": 15979.6,
+  "min_ms": 15825.3
+ },
+ {
+  "query": "Q7 Point lookup: one order with its line items (transactional, Postgres's home turf)",
+  "rows": 3,
+  "median_ms": 0.2,
+  "min_ms": 0.1
+ }
+]
