@@ -1,0 +1,49 @@
+{{if .Entries}}
+<div class="card">
+    <div class="card-header">
+        <h3>Audit Log Entries</h3>
+        <span class="entry-count">Showing {{len .Entries}} entries</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="audit-table-container">
+            <table class="audit-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Username</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .Entries}}
+                    <tr class="audit-entry {{.Action}}">
+                        <td class="timestamp">
+                            <span class="timestamp-full" title="{{.TimestampFull}}">{{.Timestamp}}</span>
+                        </td>
+                        <td class="username">
+                            <span class="user-badge">{{.Username}}</span>
+                        </td>
+                        <td class="action">
+                            <span class="badge action-badge badge-{{.Action}}">{{.ActionLabel}}</span>
+                        </td>
+                        <td class="details">{{.Details}}</td>
+                        <td class="ip-address">{{.IPAddress}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{{else}}
+<div class="empty-state">
+    <div class="empty-state-icon">📋</div>
+    <h3>No Audit Entries Found</h3>
+    <p>No audit log entries match your current filters.</p>
+    {{if or .FilterAction .FilterUsername .FilterStartDate .FilterEndDate}}
+    <a href="/admin/audit" class="btn btn-primary">Clear Filters</a>
+    {{end}}
+</div>
+{{end}}

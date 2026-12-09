@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.PageTitle}} - DuckLingALing Admin</title>
+    <link rel="stylesheet" href="/admin/static/styles.css">
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>Two-Factor Authentication</h1>
+                <p>Please tap your security key to continue</p>
+            </div>
+
+            <div class="login-body">
+                <div id="status" class="tfa-status">
+                    <div class="tfa-icon">&#128273;</div>
+                    <p id="statusText">Waiting for security key...</p>
+                </div>
+
+                <div id="error" class="alert alert-error" style="display: none;"></div>
+
+                <button id="retryBtn" class="btn btn-primary btn-block" onclick="startAuthentication()" style="display: none;">
+                    Try Again
+                </button>
+
+                <a href="/admin/login" class="btn btn-outline btn-block mt-4">
+                    Cancel
+                </a>
+            </div>
+        </div>
+    </div>
+
+<script>
+const username = '{{.Username}}';
+
+async function startAuthentication() {
+    const statusText = document.getElementById('statusText');
+    const errorEl = document.getElementById('error');
+    const retryBtn = document.getElementById('retryBtn');
+
+    statusText.textContent = 'Requesting security key challenge...';
+    errorEl.style.display = 'none';
+    retryBtn.style.display = 'none';
+
+    try {
+        // Begin login challenge
+        const beginResp = await fetch('/admin/api/webauthn/login/begin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username })
+        });
+
+        if (!beginResp.ok) {
+            throw new Error('Failed to start authentication');
+        }
+
+        const options = await beginResp.json();
+
+        // Convert base64 to ArrayBuffer
+        options.publicKey.challenge = base64ToArrayBuffer(options.publicKey.challenge);
+        if (options.publicKey.allowCredentials) {
+            options.publicKey.allowCredentials = options.publicKey.allowCredentials.map(c => ({
+                ...c,
+                id: base64ToArrayBuffer(c.id)
+            }));
+        }
+
+        statusText.textContent = 'Please tap your security key now...';
+
+        // Get credential with browser WebAuthn API
+        const credential = await navigator.credentials.get(options);
+
+        statusText.textContent = 'Verifying...';
+
+        // Prepare response using base64url encoding (required by WebAuthn)
+        const assertionResponse = {
+            id: credential.id,
+            rawId: arrayBufferToBase64Url(credential.rawId),
+            type: credential.type,
+            response: {
+                clientDataJSON: arrayBufferToBase64Url(credential.response.clientDataJSON),
+                authenticatorData: arrayBufferToBase64Url(credential.response.authenticatorData),
+                signature: arrayBufferToBase64Url(credential.response.signature),
+                userHandle: credential.response.userHandle ? arrayBufferToBase64Url(credential.response.userHandle) : null
+            }
+        };
+
+        // Finish login
+        const finishResp = await fetch('/admin/api/webauthn/login/finish?username=' + encodeURIComponent(username), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(assertionResponse)
+        });
+
+        if (!finishResp.ok) {
+            const error = await finishResp.text();
+            throw new Error(error);
+        }
+
+        const result = await finishResp.json();
+
+        // Set session cookie and redirect
+        if (result.success && result.sessionID) {
+            document.cookie = 'session_id=' + result.sessionID + '; path=/admin/; SameSite=Strict';
+            statusText.textContent = 'Success! Redirecting...';
+            window.location.href = '/admin/';
+        } else {
+            throw new Error('Authentication failed');
+        }
+
+    } catch (err) {
+        console.error('WebAuthn error:', err);
+        errorEl.textContent = 'Authentication failed: ' + err.message;
+        errorEl.style.display = 'block';
+        retryBtn.style.display = 'block';
+        statusText.textContent = 'Authentication failed';
+    }
+}
+
+function base64ToArrayBuffer(base64) {
+    base64 = base64.replace(/-/g, '+').replace(/_/g, '/');
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes.buffer;
+}
+
+function arrayBufferToBase64Url(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    // Convert to base64url (URL-safe base64 without padding)
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+// Start authentication when page loads
+document.addEventListener('DOMContentLoaded', startAuthentication);
+</script>
+
+<style>
+.tfa-status {
+    text-align: center;
+    padding: 2rem;
+}
+
+.tfa-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.05); }
+}
+
+.alert-error {
+    background-color: rgba(220, 53, 69, 0.1);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    padding: 1rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.btn-block {
+    display: block;
+    width: 100%;
+}
+
+.mt-4 {
+    margin-top: 1rem;
+}
+
+.login-card {
+    background: var(--card-bg);
+}
+
+.login-card h1,
+.login-card p {
+    color: var(--text-primary);
+}
+</style>
+
+<script>
+// Dark Mode Initialization
+(function() {
+    const DARK_MODE_COOKIE = 'darkMode';
+
+    function getCookie(name) {
+        const nameEQ = name + '=';
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            let cookie = cookies[i];
+            while (cookie.charAt(0) === ' ') cookie = cookie.substring(1);
+            if (cookie.indexOf(nameEQ) === 0) return cookie.substring(nameEQ.length);
+        }
+        return null;
+    }
+
+    function getSystemPreference() {
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            return 'dark';
+        }
+        return 'light';
+    }
+
+    function applyDarkMode(enabled) {
+        if (enabled) {
+            document.body.classList.add('dark-mode');
+        } else {
+            document.body.classList.remove('dark-mode');
+        }
+    }
+
+    const savedMode = getCookie(DARK_MODE_COOKIE);
+    let darkModeEnabled;
+
+    if (savedMode !== null) {
+        darkModeEnabled = savedMode === 'dark';
+    } else {
+        darkModeEnabled = getSystemPreference() === 'dark';
+    }
+
+    applyDarkMode(darkModeEnabled);
+})();
+</script>
+</body>
+</html>

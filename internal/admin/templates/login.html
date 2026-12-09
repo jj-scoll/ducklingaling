@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - DuckLingALing Admin</title>
+    <link rel="stylesheet" href="/admin/static/styles.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <span style="font-size: 3rem;">🦆</span>
+            </div>
+            <h1>DuckLingALing</h1>
+            <h2>Admin Console</h2>
+            {{if .Error}}
+            <div class="error-message">{{.Error}}</div>
+            {{end}}
+
+            <!-- Passkey Login Button -->
+            <button type="button" class="btn btn-passkey" onclick="loginWithPasskey()">
+                <span class="passkey-icon">🔐</span>
+                Sign in with Passkey
+            </button>
+
+            <div class="divider">
+                <span>or use password</span>
+            </div>
+
+            <form action="/admin/login" method="POST">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" placeholder="Enter your username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Sign In</button>
+            </form>
+
+            <div id="passkeyStatus" class="passkey-status" style="display: none;"></div>
+        </div>
+    </div>
+
+<script>
+async function loginWithPasskey() {
+    const statusEl = document.getElementById('passkeyStatus');
+    statusEl.style.display = 'block';
+    statusEl.className = 'passkey-status info';
+    statusEl.textContent = 'Waiting for security key...';
+
+    try {
+        // Begin passwordless login - server will return options for discoverable credentials
+        const beginResp = await fetch('/admin/api/webauthn/passkey/begin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (!beginResp.ok) {
+            const error = await beginResp.text();
+            throw new Error(error);
+        }
+
+        const options = await beginResp.json();
+
+        // Convert base64 to ArrayBuffer
+        options.publicKey.challenge = base64ToArrayBuffer(options.publicKey.challenge);
+        // For discoverable credentials, allowCredentials may be empty or absent
+
+        // Get credential with browser WebAuthn API
+        const credential = await navigator.credentials.get(options);
+
+        statusEl.textContent = 'Verifying...';
+
+        // Prepare response using base64url encoding
+        const assertionResponse = {
+            id: credential.id,
+            rawId: arrayBufferToBase64Url(credential.rawId),
+            type: credential.type,
+            response: {
+                clientDataJSON: arrayBufferToBase64Url(credential.response.clientDataJSON),
+                authenticatorData: arrayBufferToBase64Url(credential.response.authenticatorData),
+                signature: arrayBufferToBase64Url(credential.response.signature),
+                userHandle: credential.response.userHandle ? arrayBufferToBase64Url(credential.response.userHandle) : null
+            }
+        };
+
+        // Finish login
+        const finishResp = await fetch('/admin/api/webauthn/passkey/finish', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(assertionResponse)
+        });
+
+        if (!finishResp.ok) {
+            const error = await finishResp.text();
+            throw new Error(error);
+        }
+
+        const result = await finishResp.json();
+
+        if (result.success && result.sessionID) {
+            document.cookie = 'session_id=' + result.sessionID + '; path=/admin/; SameSite=Strict';
+            statusEl.className = 'passkey-status success';
+            statusEl.textContent = 'Success! Redirecting...';
+            window.location.href = '/admin/';
+        } else {
+            throw new Error('Authentication failed');
+        }
+
+    } catch (err) {
+        console.error('Passkey error:', err);
+        statusEl.className = 'passkey-status error';
+        statusEl.textContent = 'Passkey login failed: ' + err.message;
+    }
+}
+
+function base64ToArrayBuffer(base64) {
+    base64 = base64.replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) {
+        base64 += '=';
+    }
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes.buffer;
+}
+
+function arrayBufferToBase64Url(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+</script>
+
+<style>
+.btn-passkey {
+    width: 100%;
+    padding: 0.875rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: transform 0.1s, box-shadow 0.2s;
+}
+
+.btn-passkey:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.btn-passkey:active {
+    transform: translateY(0);
+}
+
+.passkey-icon {
+    font-size: 1.25rem;
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    margin: 1.5rem 0;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.divider::before,
+.divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+}
+
+.divider span {
+    padding: 0 1rem;
+}
+
+.passkey-status {
+    margin-top: 1rem;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+.passkey-status.info {
+    background: rgba(23, 162, 184, 0.1);
+    border: 1px solid #17a2b8;
+    color: #17a2b8;
+}
+
+.passkey-status.success {
+    background: rgba(40, 167, 69, 0.1);
+    border: 1px solid #28a745;
+    color: #28a745;
+}
+
+.passkey-status.error {
+    background: rgba(220, 53, 69, 0.1);
+    border: 1px solid #dc3545;
+    color: #dc3545;
+}
+
+.login-box {
+    background: var(--card-bg);
+}
+
+.login-box h1,
+.login-box h2 {
+    color: var(--text-primary);
+}
+
+.login-box h2 {
+    color: var(--text-muted);
+}
+</style>
+
+<script>
+// Dark Mode Initialization (same as main layout)
+(function() {
+    const DARK_MODE_COOKIE = 'darkMode';
+
+    function getCookie(name) {
+        const nameEQ = name + '=';
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            let cookie = cookies[i];
+            while (cookie.charAt(0) === ' ') cookie = cookie.substring(1);
+            if (cookie.indexOf(nameEQ) === 0) return cookie.substring(nameEQ.length);
+        }
+        return null;
+    }
+
+    function getSystemPreference() {
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            return 'dark';
+        }
+        return 'light';
+    }
+
+    function applyDarkMode(enabled) {
+        if (enabled) {
+            document.body.classList.add('dark-mode');
+        } else {
+            document.body.classList.remove('dark-mode');
+        }
+    }
+
+    // Initialize dark mode on page load
+    const savedMode = getCookie(DARK_MODE_COOKIE);
+    let darkModeEnabled;
+
+    if (savedMode !== null) {
+        darkModeEnabled = savedMode === 'dark';
+    } else {
+        darkModeEnabled = getSystemPreference() === 'dark';
+    }
+
+    applyDarkMode(darkModeEnabled);
+})();
+</script>
+</body>
+</html>

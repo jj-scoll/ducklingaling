@@ -1,0 +1,190 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="stats-header">
+    <div class="refresh-status">
+        <span class="refresh-indicator htmx-indicator" id="statsIndicator">●</span>
+        <span>Auto-refresh every 5 seconds | Last updated: <span id="lastUpdated">{{.Stats.CollectedAtStr}}</span></span>
+        <button class="btn btn-sm btn-outline"
+                hx-get="/admin/api/stats/cards"
+                hx-target="#stats-container"
+                hx-indicator="#statsIndicator">
+            Refresh Now
+        </button>
+    </div>
+</div>
+
+<!-- Auto-refreshing stats container -->
+<div id="stats-container"
+     hx-get="/admin/api/stats/cards"
+     hx-trigger="load, every 5s"
+     hx-indicator="#statsIndicator">
+
+    <!-- Initial server-rendered content -->
+    <div class="stats-grid">
+        <div class="stat-card success">
+            <h4>Memory Usage</h4>
+            <p class="stat-value">{{.Stats.MemoryUsage}}</p>
+            <p class="stat-label">of {{.Stats.MemoryLimit}} limit</p>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{.Stats.MemoryUsagePercent}}%"></div>
+            </div>
+        </div>
+        <div class="stat-card info">
+            <h4>Active Connections</h4>
+            <p class="stat-value">{{.Stats.ActiveConnections}}</p>
+            <p class="stat-label">Currently connected</p>
+        </div>
+        <div class="stat-card">
+            <h4>Total Queries</h4>
+            <p class="stat-value">{{.Stats.TotalQueries}}</p>
+            <p class="stat-label">Since server start</p>
+        </div>
+        <div class="stat-card warning">
+            <h4>Avg Latency</h4>
+            <p class="stat-value">{{.Stats.AvgLatencyMs}} ms</p>
+            <p class="stat-label">Query response time</p>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h4>Database Size</h4>
+            <p class="stat-value">{{.Stats.DatabaseSize}}</p>
+            <p class="stat-label">Total storage used</p>
+        </div>
+        <div class="stat-card">
+            <h4>Table Count</h4>
+            <p class="stat-value">{{.Stats.TableCount}}</p>
+            <p class="stat-label">Tables in database</p>
+        </div>
+        <div class="stat-card">
+            <h4>Total Rows</h4>
+            <p class="stat-value">{{.Stats.TotalRowCount}}</p>
+            <p class="stat-label">Across all tables</p>
+        </div>
+        <div class="stat-card">
+            <h4>Query Throughput</h4>
+            <p class="stat-value">{{printf "%.1f" .Stats.QueryThroughput}}</p>
+            <p class="stat-label">Queries per minute</p>
+        </div>
+    </div>
+
+    {{if .Stats.CacheEnabled}}
+    <div class="card">
+        <div class="card-header">
+            <h3>Cache Statistics</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-grid">
+                <div class="info-row">
+                    <span class="info-label">Cache Size</span>
+                    <span class="info-value">{{.Stats.CacheSize}}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Hit Rate</span>
+                    <span class="info-value">{{printf "%.1f" .Stats.CacheHitRate}}%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{end}}
+
+    <div class="info-grid">
+        <div class="card">
+            <div class="card-header">
+                <h3>Performance Metrics</h3>
+            </div>
+            <div class="card-body">
+                <div class="info-row">
+                    <span class="info-label">Total Connections</span>
+                    <span class="info-value">{{.Stats.TotalConnections}}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Memory Used</span>
+                    <span class="info-value">{{.Stats.MemoryUsage}}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Memory Limit</span>
+                    <span class="info-value">{{.Stats.MemoryLimit}}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Storage Information</h3>
+            </div>
+            <div class="card-body">
+                <div class="info-row">
+                    <span class="info-label">Database Size</span>
+                    <span class="info-value">{{.Stats.DatabaseSize}}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Tables</span>
+                    <span class="info-value">{{.Stats.TableCount}}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Total Rows</span>
+                    <span class="info-value">{{.Stats.TotalRowCount}}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.stats-header {
+    margin-bottom: 1rem;
+}
+
+.refresh-status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: var(--bg-secondary);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.refresh-indicator {
+    color: var(--success);
+    transition: color 0.3s ease;
+}
+
+.htmx-request .refresh-indicator {
+    color: var(--warning);
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background-color: #e0e0e0;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: #4caf50;
+    transition: width 0.3s ease;
+}
+
+#stats-container {
+    transition: opacity 0.3s ease;
+}
+
+.htmx-swapping #stats-container {
+    opacity: 0.7;
+}
+</style>
+{{end}}

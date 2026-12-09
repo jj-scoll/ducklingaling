@@ -1,0 +1,213 @@
+{{define "layout"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{if .PageTitle}}{{.PageTitle}} - {{end}}DuckLingALing Admin</title>
+    <link rel="stylesheet" href="/admin/static/styles.css">
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <span class="logo-icon">🦆</span>
+                <span class="logo-text">DuckLingALing</span>
+            </div>
+            <span class="logo-subtitle">Admin Console</span>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li>
+                    <a href="/admin/" class="nav-link{{if eq .ActivePage "dashboard"}} active{{end}}">
+                        <span class="nav-icon">📊</span>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/tables" class="nav-link{{if eq .ActivePage "tables"}} active{{end}}">
+                        <span class="nav-icon">📋</span>
+                        <span>Tables</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/schema" class="nav-link{{if eq .ActivePage "schema"}} active{{end}}">
+                        <span class="nav-icon">🗂️</span>
+                        <span>Schema</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/query" class="nav-link{{if eq .ActivePage "query"}} active{{end}}">
+                        <span class="nav-icon">⚡</span>
+                        <span>Query</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/stats" class="nav-link{{if eq .ActivePage "stats"}} active{{end}}">
+                        <span class="nav-icon">📈</span>
+                        <span>Statistics</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/users" class="nav-link{{if eq .ActivePage "users"}} active{{end}}">
+                        <span class="nav-icon">👥</span>
+                        <span>Users</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/config" class="nav-link{{if eq .ActivePage "config"}} active{{end}}">
+                        <span class="nav-icon">⚙️</span>
+                        <span>Config</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/security" class="nav-link{{if eq .ActivePage "security"}} active{{end}}">
+                        <span class="nav-icon">🔐</span>
+                        <span>Security</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/sessions" class="nav-link{{if eq .ActivePage "sessions"}} active{{end}}">
+                        <span class="nav-icon">🔑</span>
+                        <span>Sessions</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/connections" class="nav-link{{if eq .ActivePage "connections"}} active{{end}}">
+                        <span class="nav-icon">🔌</span>
+                        <span>Connections</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/admin/audit" class="nav-link{{if eq .ActivePage "audit"}} active{{end}}">
+                        <span class="nav-icon">📝</span>
+                        <span>Audit Log</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            {{if .Username}}
+            <div class="user-info">
+                <span class="user-avatar">👤</span>
+                <span class="user-name">{{.Username}}</span>
+            </div>
+            <form action="/admin/logout" method="POST">
+                <button type="submit" class="btn-logout">
+                    <span>Logout</span>
+                </button>
+            </form>
+            {{end}}
+        </div>
+    </aside>
+    <main class="main-content">
+        <header class="page-header">
+            <div class="page-header-content">
+                <h1>{{if .PageTitle}}{{.PageTitle}}{{else}}Dashboard{{end}}</h1>
+                {{if .PageSubtitle}}<p class="page-subtitle">{{.PageSubtitle}}</p>{{end}}
+            </div>
+            <div class="page-header-actions">
+                <button class="dark-mode-toggle" id="darkModeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">
+                    <span class="icon-sun">☀️</span>
+                    <span class="icon-moon">🌙</span>
+                </button>
+            </div>
+        </header>
+        <div class="content">
+            {{template "content" .}}
+        </div>
+    </main>
+
+    <!-- HTMX 2.0.3 for dynamic updates without page reloads -->
+    <script src="https://unpkg.com/htmx.org@2.0.3" integrity="sha384-0895/pl2MU10Hqc6jd4RvrthNlDiE9U1tWmX7WRESftEDRosgxNsQG/Ze9YMRzHq" crossorigin="anonymous"></script>
+
+    <script>
+        // Dark Mode Toggle Functionality
+        (function() {
+            const DARK_MODE_COOKIE = 'darkMode';
+            const COOKIE_EXPIRY_DAYS = 365;
+
+            // Cookie helper functions
+            function setCookie(name, value, days) {
+                const expires = new Date();
+                expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
+                document.cookie = name + '=' + value + ';expires=' + expires.toUTCString() + ';path=/;SameSite=Lax';
+            }
+
+            function getCookie(name) {
+                const nameEQ = name + '=';
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    let cookie = cookies[i];
+                    while (cookie.charAt(0) === ' ') cookie = cookie.substring(1);
+                    if (cookie.indexOf(nameEQ) === 0) return cookie.substring(nameEQ.length);
+                }
+                return null;
+            }
+
+            // Check system preference
+            function getSystemPreference() {
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    return 'dark';
+                }
+                return 'light';
+            }
+
+            // Apply dark mode
+            function applyDarkMode(enabled) {
+                if (enabled) {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+            }
+
+            // Toggle dark mode
+            function toggleDarkMode() {
+                const isDark = document.body.classList.contains('dark-mode');
+                const newMode = !isDark;
+                applyDarkMode(newMode);
+                setCookie(DARK_MODE_COOKIE, newMode ? 'dark' : 'light', COOKIE_EXPIRY_DAYS);
+            }
+
+            // Initialize dark mode on page load
+            function initDarkMode() {
+                const savedMode = getCookie(DARK_MODE_COOKIE);
+                let darkModeEnabled;
+
+                if (savedMode !== null) {
+                    // Use saved preference
+                    darkModeEnabled = savedMode === 'dark';
+                } else {
+                    // Use system preference as default
+                    darkModeEnabled = getSystemPreference() === 'dark';
+                }
+
+                applyDarkMode(darkModeEnabled);
+            }
+
+            // Listen for system preference changes
+            if (window.matchMedia) {
+                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
+                    // Only apply system preference if user hasn't set a preference
+                    if (getCookie(DARK_MODE_COOKIE) === null) {
+                        applyDarkMode(e.matches);
+                    }
+                });
+            }
+
+            // Initialize on page load (before DOMContentLoaded to prevent flash)
+            initDarkMode();
+
+            // Add event listener to toggle button
+            document.addEventListener('DOMContentLoaded', function() {
+                const toggleButton = document.getElementById('darkModeToggle');
+                if (toggleButton) {
+                    toggleButton.addEventListener('click', toggleDarkMode);
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
+{{end}}

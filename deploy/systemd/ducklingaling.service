@@ -1,0 +1,49 @@
+[Unit]
+Description=Ducklingaling - Postgres-compatible Parquet database server
+Documentation=https://github.com/jj-scoll/ducklingaling
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ducklingaling
+Group=ducklingaling
+WorkingDirectory=/opt/ducklingaling
+
+ExecStart=/opt/ducklingaling/ducklingaling serve --config /opt/ducklingaling/config.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+
+Restart=always
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=30
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ducklingaling
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+
+# Allow write access to data directory
+ReadWritePaths=/opt/ducklingaling/data /opt/ducklingaling/catalog.db
+
+# Resource limits (adjust as needed)
+LimitNOFILE=65535
+LimitNPROC=4096
+
+# Environment
+Environment="GOMAXPROCS=0"
+
+[Install]
+WantedBy=multi-user.target

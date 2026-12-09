@@ -1,0 +1,385 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="audit-page">
+    <!-- Filter Card -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h3>Filters</h3>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="/admin/audit" class="filter-form">
+                <div class="filter-grid">
+                    <div class="form-group">
+                        <label for="action">Action Type</label>
+                        <select id="action" name="action" class="form-control">
+                            <option value="">All Actions</option>
+                            {{range .ActionTypes}}
+                            <option value="{{.}}" {{if eq $.FilterAction .}}selected{{end}}>{{.}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" class="form-control" value="{{.FilterUsername}}" placeholder="Filter by username">
+                    </div>
+                    <div class="form-group">
+                        <label for="start_date">Start Date</label>
+                        <input type="date" id="start_date" name="start_date" class="form-control" value="{{.FilterStartDate}}">
+                    </div>
+                    <div class="form-group">
+                        <label for="end_date">End Date</label>
+                        <input type="date" id="end_date" name="end_date" class="form-control" value="{{.FilterEndDate}}">
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary">Apply Filters</button>
+                    <a href="/admin/audit" class="btn btn-secondary">Clear Filters</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Storage Info -->
+    <div class="alert alert-info mb-4">
+        {{if .UsingDatabase}}
+        <strong>Database Storage:</strong> Audit log entries are stored in the database (total: {{.TotalEntries}} entries).
+        {{else}}
+        <strong>In-Memory Storage:</strong> Audit log entries are stored in memory (last 500 entries). Consider using database-backed config store for persistent audit logs.
+        {{end}}
+    </div>
+
+    <!-- Audit Log Entries (auto-refreshing) -->
+    <div id="audit-log-container"
+         hx-get="/admin/api/audit/entries?action={{.FilterAction}}&username={{.FilterUsername}}&start_date={{.FilterStartDate}}&end_date={{.FilterEndDate}}"
+         hx-trigger="load, every 10s">
+        {{if .Entries}}
+        <div class="card">
+            <div class="card-header">
+                <h3>Audit Log Entries</h3>
+                <span class="entry-count">Showing {{len .Entries}} entries</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="audit-table-container">
+                    <table class="audit-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Username</th>
+                                <th>Action</th>
+                                <th>Details</th>
+                                <th>IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{range .Entries}}
+                            <tr class="audit-entry {{.Action}}">
+                                <td class="timestamp">
+                                    <span class="timestamp-full" title="{{.TimestampFull}}">{{.Timestamp}}</span>
+                                </td>
+                                <td class="username">
+                                    <span class="user-badge">{{.Username}}</span>
+                                </td>
+                                <td class="action">
+                                    <span class="badge action-badge badge-{{.Action}}">{{.ActionLabel}}</span>
+                                </td>
+                                <td class="details">{{.Details}}</td>
+                                <td class="ip-address">{{.IPAddress}}</td>
+                            </tr>
+                            {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {{else}}
+        <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <h3>No Audit Entries Found</h3>
+            <p>No audit log entries match your current filters.</p>
+            {{if or .FilterAction .FilterUsername .FilterStartDate .FilterEndDate}}
+            <a href="/admin/audit" class="btn btn-primary">Clear Filters</a>
+            {{end}}
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<style>
+.audit-page {
+    max-width: 100%;
+}
+
+.filter-form {
+    width: 100%;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.form-control {
+    padding: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.filter-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn {
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: background-color 0.2s;
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-dark);
+}
+
+.btn-secondary {
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+.btn-secondary:hover {
+    background-color: var(--bg-tertiary);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.entry-count {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.audit-table-container {
+    overflow-x: auto;
+}
+
+.audit-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.audit-table thead {
+    background-color: var(--bg-secondary);
+}
+
+.audit-table th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 2px solid var(--border-color);
+}
+
+.audit-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: top;
+}
+
+.audit-table tbody tr:hover {
+    background-color: var(--bg-secondary);
+}
+
+.timestamp {
+    white-space: nowrap;
+    color: var(--text-muted);
+}
+
+.user-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    background-color: var(--bg-secondary);
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.action-badge {
+    white-space: nowrap;
+}
+
+/* Action-specific badge colors */
+.badge-login_success {
+    background-color: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+}
+
+.badge-login_failed {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.badge-logout {
+    background-color: rgba(156, 163, 175, 0.1);
+    color: #6b7280;
+}
+
+.badge-user_created {
+    background-color: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+}
+
+.badge-user_updated {
+    background-color: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+}
+
+.badge-user_deleted {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.badge-config_changed {
+    background-color: rgba(168, 85, 247, 0.1);
+    color: #a855f7;
+}
+
+.badge-session_revoked {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.badge-2fa_enabled {
+    background-color: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+}
+
+.badge-2fa_disabled {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.badge-credential_added {
+    background-color: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+}
+
+.badge-credential_removed {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.details {
+    max-width: 400px;
+    word-wrap: break-word;
+}
+
+.ip-address {
+    font-family: 'Monaco', 'Courier New', monospace;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+}
+
+.alert {
+    padding: 1rem;
+    border-radius: 4px;
+    border-left: 4px solid;
+}
+
+.alert-info {
+    background-color: rgba(59, 130, 246, 0.1);
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+
+.alert strong {
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .audit-table {
+        font-size: 0.75rem;
+    }
+
+    .audit-table th,
+    .audit-table td {
+        padding: 0.5rem;
+    }
+
+    .details {
+        max-width: 200px;
+    }
+}
+</style>
+{{end}}

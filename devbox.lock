@@ -1,0 +1,358 @@
+{
+  "lockfile_version": "1",
+  "packages": {
+    "github:NixOS/nixpkgs/nixpkgs-unstable": {
+      "last_modified": "2025-12-09T08:49:39Z",
+      "resolved": "github:NixOS/nixpkgs/677fbe97984e7af3175b6c121f3c39ee5c8d62c9?lastModified=1765270179&narHash=sha256-g2a4MhRKu4ymR4xwo%2BI%2BauTknXt%2F%2Bj37Lnf0Mvfl1rE%3D"
+    },
+    "python313@latest": {
+      "last_modified": "2025-05-16T20:19:48Z",
+      "plugin_version": "0.0.4",
+      "resolved": "github:NixOS/nixpkgs/12a55407652e04dcf2309436eb06fef0d3713ef3#python313",
+      "source": "devbox-search",
+      "version": "3.13.3",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/1a8xg8l3m67hxinxzzcsak9736qm9vsf-python3-3.13.3",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/1a8xg8l3m67hxinxzzcsak9736qm9vsf-python3-3.13.3"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/yy0xvc2rydhrs0h1v8d7r3sql347xzz5-python3-3.13.3",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/42bxfqfrh8cwspl7szr0cw8739xv8qlq-python3-3.13.3-debug"
+            }
+          ],
+          "store_path": "/nix/store/yy0xvc2rydhrs0h1v8d7r3sql347xzz5-python3-3.13.3"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/gbrigjhghz9v2p0zf9b2fnvs0g0yx7q4-python3-3.13.3",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/gbrigjhghz9v2p0zf9b2fnvs0g0yx7q4-python3-3.13.3"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/2mab9iiwhcqwk75qwvp3zv0bvbiaq6cs-python3-3.13.3",
+              "default": true
+            },
+            {
+              "name": "debug",
+              "path": "/nix/store/9z6k8ijl2md0y2n95yprbjj4vxbfsi15-python3-3.13.3-debug"
+            }
+          ],
+          "store_path": "/nix/store/2mab9iiwhcqwk75qwvp3zv0bvbiaq6cs-python3-3.13.3"
+        }
+      }
+    },
+    "python313Packages.pip@latest": {
+      "last_modified": "2025-11-23T21:50:36Z",
+      "resolved": "github:NixOS/nixpkgs/ee09932cedcef15aaf476f9343d1dea2cb77e261#python313Packages.pip",
+      "source": "devbox-search",
+      "version": "25.0.1",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/mrzr287djclm6qbgcsq3gnslrz1xq9gk-python3.13-pip-25.0.1",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/z869269snssh427n3d4ymdbgv6z2s98m-python3.13-pip-25.0.1-man",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/1iacclxznnylaldv1r8bbf79l5w6fbzl-python3.13-pip-25.0.1-dist"
+            }
+          ],
+          "store_path": "/nix/store/mrzr287djclm6qbgcsq3gnslrz1xq9gk-python3.13-pip-25.0.1"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/vvll99x1khg8v8biyckj3xwb1ca4ppvn-python3.13-pip-25.0.1",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/m6wzxsnzm3ip6zgmm9cdbpbklz4acgp1-python3.13-pip-25.0.1-man",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/whzw332j5np5034pk6jv441bb11cqw3z-python3.13-pip-25.0.1-dist"
+            }
+          ],
+          "store_path": "/nix/store/vvll99x1khg8v8biyckj3xwb1ca4ppvn-python3.13-pip-25.0.1"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/qqqsqw0iwdmxn45lr4dk00wh699ny6py-python3.13-pip-25.0.1",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/qmis4qangig7vrbn4idpmlz5pcjf77l1-python3.13-pip-25.0.1-man",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/nzs1j69si6pmj10hqrnv86s6p6n3wqad-python3.13-pip-25.0.1-dist"
+            }
+          ],
+          "store_path": "/nix/store/qqqsqw0iwdmxn45lr4dk00wh699ny6py-python3.13-pip-25.0.1"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/6k8ghavfzfpcgs6angp98gy71xh2mrip-python3.13-pip-25.0.1",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/pm073whyjzrvh7sgjydf72j99ffm10wb-python3.13-pip-25.0.1-man",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/6yc20w1yzz150ma4vgcagb3p8kg4ck7c-python3.13-pip-25.0.1-dist"
+            }
+          ],
+          "store_path": "/nix/store/6k8ghavfzfpcgs6angp98gy71xh2mrip-python3.13-pip-25.0.1"
+        }
+      }
+    },
+    "python313Packages.psycopg2@latest": {
+      "last_modified": "2025-12-03T20:43:00Z",
+      "resolved": "github:NixOS/nixpkgs/ebc94f855ef25347c314258c10393a92794e7ab9#python313Packages.psycopg2",
+      "source": "devbox-search",
+      "version": "2.9.11",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/9s34zhg6mx1ny3pbi5bmx7gia0il731w-python3.13-psycopg2-2.9.11",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/fg1dbkfbbvzhkd3ixqmq8k76g6hv60yi-python3.13-psycopg2-2.9.11-dist"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/bd1zlbphda51b8sl9h3anhd24yvgghn9-python3.13-psycopg2-2.9.11-doc"
+            }
+          ],
+          "store_path": "/nix/store/9s34zhg6mx1ny3pbi5bmx7gia0il731w-python3.13-psycopg2-2.9.11"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/s5h9nqihw6samfjnigrf9a4nyhl912xs-python3.13-psycopg2-2.9.11",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/1jh2b9rgj7kd0ncrg1027b8dq728rbkc-python3.13-psycopg2-2.9.11-dist"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/8r45kibhjn7vi86gbgi72d9wsnylxzy6-python3.13-psycopg2-2.9.11-doc"
+            }
+          ],
+          "store_path": "/nix/store/s5h9nqihw6samfjnigrf9a4nyhl912xs-python3.13-psycopg2-2.9.11"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/01qx1339vq8cvy1732vjir047vdwgjaa-python3.13-psycopg2-2.9.11",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/q25mirkd95bna195lwqxmrsb1l5wgbyf-python3.13-psycopg2-2.9.11-dist"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/cgz98wpvb7al8azhq01r7jksf8w25sd0-python3.13-psycopg2-2.9.11-doc"
+            }
+          ],
+          "store_path": "/nix/store/01qx1339vq8cvy1732vjir047vdwgjaa-python3.13-psycopg2-2.9.11"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/siw4anq09jsw2vcxlh7v5fr6s3nf97wq-python3.13-psycopg2-2.9.11",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/kmavgfyh4japjkwgph54480hmv8bwycy-python3.13-psycopg2-2.9.11-dist"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/42pyg8h3k9xsp5dw79f9l61pmi2098y3-python3.13-psycopg2-2.9.11-doc"
+            }
+          ],
+          "store_path": "/nix/store/siw4anq09jsw2vcxlh7v5fr6s3nf97wq-python3.13-psycopg2-2.9.11"
+        }
+      }
+    },
+    "python313Packages.pytest@latest": {
+      "last_modified": "2025-12-11T12:49:49Z",
+      "resolved": "github:NixOS/nixpkgs/f997fa0f94fb1ce55bccb97f60d41412ae8fde4c#python313Packages.pytest",
+      "source": "devbox-search",
+      "version": "8.4.2",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/m5hrx2ah4vfvys1vr56gafcr7mp00z5j-python3.13-pytest-8.4.2",
+              "default": true
+            },
+            {
+              "name": "testout",
+              "path": "/nix/store/7f5c8abjjaqz9dhgbcyp2j0062gav77n-python3.13-pytest-8.4.2-testout"
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/n1gq3p29i8h2gfw005sdn0qacvyly5aj-python3.13-pytest-8.4.2-dist"
+            }
+          ],
+          "store_path": "/nix/store/m5hrx2ah4vfvys1vr56gafcr7mp00z5j-python3.13-pytest-8.4.2"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/xgsrb1vzrvgpwsk2mhjj83mmwkjndv5n-python3.13-pytest-8.4.2",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/rw6jhxdlrx77gh3bsikychldxsica8p3-python3.13-pytest-8.4.2-dist"
+            },
+            {
+              "name": "testout",
+              "path": "/nix/store/byb106i74fja9bhhpak7bb70z4xw1488-python3.13-pytest-8.4.2-testout"
+            }
+          ],
+          "store_path": "/nix/store/xgsrb1vzrvgpwsk2mhjj83mmwkjndv5n-python3.13-pytest-8.4.2"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/1c4312acvqqam02x5xmfzxqi80xsk1xx-python3.13-pytest-8.4.2",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/wb552mpsk8q5q07gizqajlhfdcfagyiv-python3.13-pytest-8.4.2-dist"
+            },
+            {
+              "name": "testout",
+              "path": "/nix/store/wk98m5pymw4iwv5vnckid2bcl5jijijl-python3.13-pytest-8.4.2-testout"
+            }
+          ],
+          "store_path": "/nix/store/1c4312acvqqam02x5xmfzxqi80xsk1xx-python3.13-pytest-8.4.2"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/1amh23481gd0d8604d5mlxj3fiba3sg3-python3.13-pytest-8.4.2",
+              "default": true
+            },
+            {
+              "name": "dist",
+              "path": "/nix/store/3gxfsrb5vmg7abjmal2mk3krvxjjsrlc-python3.13-pytest-8.4.2-dist"
+            },
+            {
+              "name": "testout",
+              "path": "/nix/store/9cv12y0z9pnafkf6an9qrrgjygxdlrb2-python3.13-pytest-8.4.2-testout"
+            }
+          ],
+          "store_path": "/nix/store/1amh23481gd0d8604d5mlxj3fiba3sg3-python3.13-pytest-8.4.2"
+        }
+      }
+    },
+    "ruff@latest": {
+      "last_modified": "2025-12-13T16:46:16Z",
+      "resolved": "github:NixOS/nixpkgs/23735a82a828372c4ef92c660864e82fbe2f5fbe#ruff",
+      "source": "devbox-search",
+      "version": "0.14.9",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/p1j6zkzdmdlj901zhwfw3kflxwxm67db-ruff-0.14.9",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/p1j6zkzdmdlj901zhwfw3kflxwxm67db-ruff-0.14.9"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/wrw39058hj7xilcbjw6mmx69mncbwx7l-ruff-0.14.9",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/wrw39058hj7xilcbjw6mmx69mncbwx7l-ruff-0.14.9"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/3hsnpcy107j0rj7ffvqpi1d0bib8rzhk-ruff-0.14.9",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/3hsnpcy107j0rj7ffvqpi1d0bib8rzhk-ruff-0.14.9"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/7xva92dr1p9s81f0wsrvm3jmc5b5p4mw-ruff-0.14.9",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/7xva92dr1p9s81f0wsrvm3jmc5b5p4mw-ruff-0.14.9"
+        }
+      }
+    }
+  }
+}

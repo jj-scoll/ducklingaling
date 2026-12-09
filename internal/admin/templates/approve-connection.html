@@ -1,0 +1,219 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="approve-connection-page">
+    {{if .Error}}
+    <div class="alert alert-error mb-4">
+        <strong>Error:</strong> {{.Error}}
+    </div>
+    {{end}}
+
+    {{if .Success}}
+    <div class="alert alert-success mb-4">
+        <strong>Success!</strong> {{.Success}}
+    </div>
+    {{end}}
+
+    {{if .PendingConnection}}
+    <!-- Pending Connection Card -->
+    <div class="card mb-6">
+        <div class="card-header">
+            <h3>Approve Database Connection</h3>
+        </div>
+        <div class="card-body">
+            <p class="mb-4">A database connection is waiting for your approval. Verify with your security key to allow access.</p>
+
+            <div class="connection-details">
+                <div class="detail-row">
+                    <span class="detail-label">Username:</span>
+                    <span class="detail-value">{{.PendingConnection.Username}}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Database:</span>
+                    <span class="detail-value">{{.PendingConnection.Database}}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Remote Address:</span>
+                    <span class="detail-value">{{.PendingConnection.RemoteAddr}}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Expires:</span>
+                    <span class="detail-value" id="expiresIn">{{.PendingConnection.ExpiresIn}}</span>
+                </div>
+            </div>
+
+            <div class="mt-6">
+                <button id="approveBtn" class="btn btn-primary btn-lg" onclick="approveConnection()">
+                    Approve with Security Key
+                </button>
+            </div>
+
+            <div id="approveStatus" class="mt-4" style="display: none;"></div>
+        </div>
+    </div>
+    {{else}}
+    <!-- No Pending Connection -->
+    <div class="card">
+        <div class="card-body text-center">
+            <div class="empty-state">
+                <span class="empty-icon">&#128274;</span>
+                <h3>No Pending Connection</h3>
+                <p class="text-muted">This approval link has expired or was already used.</p>
+                <a href="/admin/" class="btn btn-outline mt-4">Return to Dashboard</a>
+            </div>
+        </div>
+    </div>
+    {{end}}
+</div>
+
+<script>
+const challengeID = '{{.ChallengeID}}';
+
+async function approveConnection() {
+    const statusEl = document.getElementById('approveStatus');
+    const btn = document.getElementById('approveBtn');
+
+    statusEl.style.display = 'block';
+    statusEl.className = 'mt-4 alert alert-info';
+    statusEl.textContent = 'Starting verification... Please tap your security key when it blinks.';
+    btn.disabled = true;
+
+    try {
+        // Begin WebAuthn challenge for connection approval
+        const beginResp = await fetch('/admin/api/webauthn/approve/begin?challenge=' + encodeURIComponent(challengeID), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (!beginResp.ok) {
+            throw new Error('Failed to start verification');
+        }
+
+        const options = await beginResp.json();
+
+        // Convert base64 to ArrayBuffer
+        options.publicKey.challenge = base64ToArrayBuffer(options.publicKey.challenge);
+        if (options.publicKey.allowCredentials) {
+            options.publicKey.allowCredentials = options.publicKey.allowCredentials.map(c => ({
+                ...c,
+                id: base64ToArrayBuffer(c.id)
+            }));
+        }
+
+        // Get credential with browser WebAuthn API
+        const credential = await navigator.credentials.get(options);
+
+        statusEl.textContent = 'Verifying...';
+
+        // Prepare response using base64url encoding
+        const assertionResponse = {
+            id: credential.id,
+            rawId: arrayBufferToBase64Url(credential.rawId),
+            type: credential.type,
+            response: {
+                clientDataJSON: arrayBufferToBase64Url(credential.response.clientDataJSON),
+                authenticatorData: arrayBufferToBase64Url(credential.response.authenticatorData),
+                signature: arrayBufferToBase64Url(credential.response.signature),
+                userHandle: credential.response.userHandle ? arrayBufferToBase64Url(credential.response.userHandle) : null
+            }
+        };
+
+        // Finish approval
+        const finishResp = await fetch('/admin/api/webauthn/approve/finish?challenge=' + encodeURIComponent(challengeID), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(assertionResponse)
+        });
+
+        if (!finishResp.ok) {
+            const error = await finishResp.text();
+            throw new Error(error);
+        }
+
+        statusEl.className = 'mt-4 alert alert-success';
+        statusEl.textContent = 'Connection approved! The database connection is now active.';
+
+        // Hide the approve button
+        btn.style.display = 'none';
+
+    } catch (err) {
+        statusEl.className = 'mt-4 alert alert-error';
+        statusEl.textContent = 'Approval failed: ' + err.message;
+        btn.disabled = false;
+    }
+}
+
+function base64ToArrayBuffer(base64) {
+    base64 = base64.replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) {
+        base64 += '=';
+    }
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes.buffer;
+}
+
+function arrayBufferToBase64Url(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+</script>
+
+<style>
+.connection-details {
+    background: var(--bg-secondary);
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.detail-value {
+    font-family: monospace;
+}
+
+.btn-lg {
+    padding: 1rem 2rem;
+    font-size: 1.1rem;
+}
+
+.empty-state {
+    padding: 3rem;
+}
+
+.empty-icon {
+    font-size: 4rem;
+    display: block;
+    margin-bottom: 1rem;
+}
+
+.alert-info {
+    background-color: rgba(23, 162, 184, 0.1);
+    border: 1px solid #17a2b8;
+    color: #17a2b8;
+    padding: 1rem;
+    border-radius: 0.5rem;
+}
+</style>
+{{end}}

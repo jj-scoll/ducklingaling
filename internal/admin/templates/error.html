@@ -1,0 +1,14 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="error-page">
+    <div class="error-container">
+        <h1 class="error-code">{{.Code}}</h1>
+        <h2 class="error-title">{{if eq .Code 404}}Page Not Found{{else if eq .Code 500}}Internal Server Error{{else if eq .Code 403}}Forbidden{{else}}Error{{end}}</h2>
+        <p class="error-message">{{.Message}}</p>
+        <div class="error-actions">
+            <a href="/admin/" class="btn-primary">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+{{end}}

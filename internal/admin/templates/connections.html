@@ -1,0 +1,173 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="connections-header">
+    <div class="refresh-status">
+        <span class="refresh-indicator htmx-indicator" id="refreshIndicator">●</span>
+        <span>Auto-refresh every 5 seconds</span>
+        <button class="btn btn-sm btn-outline"
+                hx-get="/admin/api/connections/table"
+                hx-target="#connections-container"
+                hx-indicator="#refreshIndicator">
+            Refresh Now
+        </button>
+    </div>
+</div>
+
+<!-- Auto-refreshing container -->
+<div id="connections-container"
+     class="table-container"
+     hx-get="/admin/api/connections/table"
+     hx-trigger="load, every 5s"
+     hx-indicator="#refreshIndicator">
+
+    <!-- Initial server-rendered content -->
+    {{if .Connections}}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Database</th>
+                <th>Remote Address</th>
+                <th>Connected</th>
+                <th>Last Activity</th>
+                <th>State</th>
+                <th>Current Query</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{range .Connections}}
+            <tr id="conn-{{.ID}}">
+                <td><code>{{.ID}}</code></td>
+                <td><strong>{{.Username}}</strong></td>
+                <td><span class="badge badge-secondary">{{.Database}}</span></td>
+                <td><code class="text-sm">{{.RemoteAddr}}</code></td>
+                <td class="text-sm">{{.ConnectedAtFormatted}}</td>
+                <td class="text-sm">{{.LastActivityFormatted}}</td>
+                <td>
+                    {{if .TwoFAPending}}
+                    <span class="badge badge-warning">2FA Pending</span>
+                    {{else if eq .TxState "I"}}
+                    <span class="badge badge-success">Idle</span>
+                    {{else if eq .TxState "T"}}
+                    <span class="badge badge-info">In Transaction</span>
+                    {{else if eq .TxState "E"}}
+                    <span class="badge badge-danger">Error</span>
+                    {{else}}
+                    <span class="badge badge-secondary">{{.TxState}}</span>
+                    {{end}}
+                </td>
+                <td>
+                    {{if .CurrentQuery}}
+                    <code class="query-preview">{{.CurrentQuery}}</code>
+                    {{else}}
+                    <span class="text-muted">-</span>
+                    {{end}}
+                </td>
+                <td class="actions">
+                    <button class="btn btn-sm btn-danger"
+                            hx-post="/admin/api/connections/{{.ID}}/kill"
+                            hx-confirm="Are you sure you want to kill connection {{.ID}}?"
+                            hx-target="#conn-{{.ID}}"
+                            hx-swap="outerHTML swap:500ms">
+                        Kill
+                    </button>
+                </td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+    {{else}}
+    <div class="empty-state">
+        <div class="empty-state-icon">🔌</div>
+        <h3>No Active Connections</h3>
+        <p>No clients are currently connected to the server.</p>
+    </div>
+    {{end}}
+</div>
+
+<style>
+.connections-header {
+    margin-bottom: 1rem;
+}
+
+.refresh-status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: var(--bg-secondary);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.refresh-indicator {
+    color: var(--success);
+    transition: color 0.3s ease;
+}
+
+/* HTMX indicator animation */
+.htmx-request .refresh-indicator {
+    color: var(--warning);
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* Smooth swapping animation */
+.htmx-swapping {
+    opacity: 0;
+    transition: opacity 500ms ease-out;
+}
+
+.htmx-settling {
+    opacity: 1;
+}
+
+.query-preview {
+    display: inline-block;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    background: var(--bg-secondary);
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.25rem;
+}
+
+.text-sm {
+    font-size: 0.875rem;
+}
+
+.text-muted {
+    color: var(--text-muted);
+}
+
+/* Empty state styling */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+    color: var(--text-muted);
+}
+</style>
+{{end}}

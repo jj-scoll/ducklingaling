@@ -1,0 +1,44 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Build artifacts
+ducklingaling
+*.exe
+*.db
+*.log
+
+# Test artifacts
+coverage.out
+*.test
+
+# Data directories
+data/
+cache/
+
+# Config (will be mounted at runtime)
+*.yaml
+!config.example.yaml
+
+# Documentation
+*.md
+!README.md
+
+# Nix
+.envrc
+flake.nix
+flake.lock
+result
+
+# Python library (separate project)
+src/
+tests/
+pyproject.toml
+uv.lock
+.python-version

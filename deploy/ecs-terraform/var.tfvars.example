@@ -1,0 +1,78 @@
+# Example Terraform variables for ducklingaling ECS deployment
+# Copy to var.tfvars (git-ignored) and fill in your own values.
+
+name                          = "ducklingaling"
+environment                   = "dev"
+create_ecr_repository         = true
+ecr_repository_name           = "ducklingaling"
+ecr_allow_organization_access = false
+
+# =============================================================================
+# REQUIRED: Network Configuration
+# =============================================================================
+vpc_id            = "vpc-xxxxxxxxxxxxxxxxx"
+subnet_ids        = ["subnet-xxxxxxxxxxxxxxxxx", "subnet-yyyyyyyyyyyyyyyyy"]
+public_subnet_ids = ["subnet-xxxxxxxxxxxxxxxxx", "subnet-yyyyyyyyyyyyyyyyy"]
+
+# =============================================================================
+# REQUIRED: S3 Storage
+# =============================================================================
+s3_bucket = "your-bucket-name"
+s3_prefix = "ducklake/"
+s3_region = "us-east-1"
+
+# =============================================================================
+# REQUIRED: Authentication
+# =============================================================================
+# Use a long random value, for example: openssl rand -base64 32
+admin_password = "CHANGE_ME"
+
+# =============================================================================
+# OPTIONAL: Existing Infrastructure
+# Leave these empty to create new resources, or provide ARNs to use existing
+# =============================================================================
+# ecs_cluster_arn    = "arn:aws:ecs:us-east-1:123456789012:cluster/my-cluster"
+# security_group_ids = ["sg-xxxxxxxxxxxxxxxxx"]
+# execution_role_arn = "arn:aws:iam::123456789012:role/my-ecs-task-execution"
+# task_role_arn      = "arn:aws:iam::123456789012:role/my-ecs-task-role"
+# existing_log_group = "/ecs/my-existing-log-group"
+
+# =============================================================================
+# OPTIONAL: Load Balancer Configuration
+# =============================================================================
+create_load_balancers = true
+
+# If create_load_balancers = false, provide existing target group ARNs:
+# nlb_target_group_arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/my-pg-tg/xxxx"
+# alb_target_group_arn = "arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/my-admin-tg/xxxx"
+
+# =============================================================================
+# OPTIONAL: Container Settings
+# =============================================================================
+cpu                    = 4096 # 4 vCPU
+memory                 = 8192 # 8 GB
+desired_count          = 1
+assign_public_ip       = false
+enable_execute_command = true
+
+# =============================================================================
+# OPTIONAL: Catalog Configuration
+# =============================================================================
+catalog_type = "postgres"
+# catalog_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:my-postgres-xxxxxx"
+
+# =============================================================================
+# OPTIONAL: Logging
+# =============================================================================
+log_retention_days = 30
+
+# =============================================================================
+# OPTIONAL: Tags
+# =============================================================================
+tags = {
+  Project = "ducklingaling"
+}
+
+capacity_provider_strategy = [
+  { capacity_provider = "FARGATE_SPOT", weight = 1, base = 0 }
+]

@@ -1,0 +1,363 @@
+version: "3"
+
+vars:
+  BINARY: bin/ducklingaling
+  LOADTEST_BINARY: bin/loadtest
+  CONFIG: config.yaml
+  CGO_ENABLED: 1
+
+env:
+  CGO_ENABLED: "{{.CGO_ENABLED}}"
+
+tasks:
+  # =============================================================================
+  # Build Tasks
+  # =============================================================================
+
+  build:
+    desc: Build all binaries
+    deps: [build:server, build:loadtest]
+
+  build:server:
+    desc: Build the ducklingaling server binary
+    cmds:
+      - go build -o {{.BINARY}} ./cmd/ducklingaling
+    sources:
+      - cmd/ducklingaling/**/*.go
+      - internal/**/*.go
+      - go.mod
+      - go.sum
+    generates:
+      - "{{.BINARY}}"
+
+  build:loadtest:
+    desc: Build the loadtest binary
+    cmds:
+      - go build -o {{.LOADTEST_BINARY}} ./cmd/loadtest
+    sources:
+      - cmd/loadtest/**/*.go
+      - internal/loadtest/**/*.go
+      - go.mod
+      - go.sum
+    generates:
+      - "{{.LOADTEST_BINARY}}"
+
+  # =============================================================================
+  # Server Tasks
+  # =============================================================================
+
+  serve:
+    desc: Start the ducklingaling server
+    deps: [build:server]
+    cmds:
+      - "{{.BINARY}} serve --config {{.CONFIG}}"
+
+  serve:dev:
+    desc: Start server with go run (for development)
+    cmds:
+      - go run ./cmd/ducklingaling serve --config {{.CONFIG}}
+
+  serve:watch:
+    desc: Start server with hot reload (air)
+    cmds:
+      - air
+
+  serve:verbose:
+    desc: Start server with verbose logging
+    cmds:
+      - go run ./cmd/ducklingaling serve --config {{.CONFIG}} --verbose
+
+  # =============================================================================
+  # Load Test Tasks
+  # =============================================================================
+
+  loadtest:
+    desc: Run load test with default settings (mixed workload, 10 clients, 30s)
+    cmds:
+      - go run ./cmd/loadtest
+
+  loadtest:read:
+    desc: Run read-only load test
+    cmds:
+      - go run ./cmd/loadtest -workload read -clients {{.CLIENTS | default 10}} -duration {{.DURATION | default 30}}
+    vars:
+      CLIENTS: '{{.CLIENTS | default "10"}}'
+      DURATION: '{{.DURATION | default "30"}}'
+
+  loadtest:write:
+    desc: Run write-heavy load test
+    cmds:
+      - go run ./cmd/loadtest -workload write -clients {{.CLIENTS | default 10}} -duration {{.DURATION | default 30}}
+    vars:
+      CLIENTS: '{{.CLIENTS | default "10"}}'
+      DURATION: '{{.DURATION | default "30"}}'
+
+  loadtest:mixed:
+    desc: Run mixed workload load test (70% read, 30% write)
+    cmds:
+      - go run ./cmd/loadtest -workload mixed -clients {{.CLIENTS | default 10}} -duration {{.DURATION | default 30}}
+    vars:
+      CLIENTS: '{{.CLIENTS | default "10"}}'
+      DURATION: '{{.DURATION | default "30"}}'
+
+  loadtest:stress:
+    desc: Run stress test with complex queries
+    cmds:
+      - go run ./cmd/loadtest -workload stress -clients {{.CLIENTS | default 5}} -duration {{.DURATION | default 30}}
+    vars:
+      CLIENTS: '{{.CLIENTS | default "5"}}'
+      DURATION: '{{.DURATION | default "30"}}'
+
+  loadtest:quick:
+    desc: Quick smoke test (5 clients, 10 seconds)
+    cmds:
+      - go run ./cmd/loadtest -workload mixed -clients 5 -duration 10 -rampup 2
+
+  loadtest:heavy:
+    desc: Heavy load test (20 clients, 60 seconds)
+    cmds:
+      - go run ./cmd/loadtest -workload mixed -clients 20 -duration 60 -rampup 10
+
+  loadtest:soak:
+    desc: Soak test (10 clients, 5 minutes)
+    cmds:
+      - go run ./cmd/loadtest -workload mixed -clients 10 -duration 300 -rampup 30
+
+  # =============================================================================
+  # Test Tasks
+  # =============================================================================
+
+  test:
+    desc: Run all tests
+    cmds:
+      - go test ./...
+
+  test:v:
+    desc: Run all tests with verbose output
+    cmds:
+      - go test -v ./...
+
+  test:coverage:
+    desc: Run tests with coverage report
+    cmds:
+      - go test -coverprofile=coverage.out ./...
+      - go tool cover -html=coverage.out -o coverage.html
+    status:
+      - test -f coverage.html
+
+  test:race:
+    desc: Run tests with race detector
+    cmds:
+      - go test -race ./...
+
+  test:engine:
+    desc: Run engine package tests only
+    cmds:
+      - go test -v ./internal/engine/...
+
+  test:loadtest:
+    desc: Run loadtest package tests only
+    cmds:
+      - go test -v ./internal/loadtest/...
+
+  # =============================================================================
+  # Lint & Format Tasks
+  # =============================================================================
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run
+
+  lint:fix:
+    desc: Run golangci-lint with auto-fix
+    cmds:
+      - golangci-lint run --fix
+
+  fmt:
+    desc: Format Go code
+    cmds:
+      - go fmt ./...
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  # =============================================================================
+  # Database Tasks
+  # =============================================================================
+
+  db:validate:
+    desc: Validate database integrity
+    cmds:
+      - go run ./cmd/ducklingaling validate --config {{.CONFIG}}
+
+  db:config:
+    desc: Show current configuration
+    cmds:
+      - go run ./cmd/ducklingaling config show --config {{.CONFIG}}
+
+  # =============================================================================
+  # Docker Tasks
+  # =============================================================================
+
+  docker:build:
+    desc: Build Docker image
+    cmds:
+      - docker build --network host -f deploy/docker/Dockerfile -t ducklingaling .
+
+  docker:build:no-cache:
+    desc: Build Docker image without cache
+    cmds:
+      - docker build --network host --no-cache -f deploy/docker/Dockerfile -t ducklingaling .
+
+  docker:export:
+    desc: Export binary from Docker build to bin/ducklingaling
+    cmds:
+      - mkdir -p bin
+      - docker build --network host --target binary --output type=local,dest=bin -f deploy/docker/Dockerfile .
+
+  docker:run:
+    desc: Run Docker container with config and data volumes
+    cmds:
+      - |
+        docker run --network host -p 5432:5432 -p 8080:8080 \
+          -v $(pwd)/{{.CONFIG}}:/app/config.yaml \
+          -v $(pwd)/data:/app/data \
+          ducklingaling serve --config /app/config.yaml
+
+  docker:run:detach:
+    desc: Run Docker container in background
+    cmds:
+      - |
+        docker run --network host -d --name ducklingaling \
+          -p 5432:5432 -p 8080:8080 \
+          -v $(pwd)/{{.CONFIG}}:/app/config.yaml \
+          -v $(pwd)/data:/app/data \
+          ducklingaling serve --config /app/config.yaml
+
+  docker:stop:
+    desc: Stop and remove Docker container
+    cmds:
+      - docker stop ducklingaling || true
+      - docker rm ducklingaling || true
+
+  docker:logs:
+    desc: Show Docker container logs
+    cmds:
+      - docker logs -f ducklingaling
+
+  docker:shell:
+    desc: Open shell in running container
+    cmds:
+      - docker exec -it ducklingaling /bin/bash
+
+  # =============================================================================
+  # Cleanup Tasks
+  # =============================================================================
+
+  clean:
+    desc: Remove build artifacts
+    cmds:
+      - rm -rf bin/
+      - rm -f coverage.out coverage.html
+
+  clean:data:
+    desc: Remove local data directory (DESTRUCTIVE)
+    prompt: This will delete all local data. Are you sure?
+    cmds:
+      - rm -rf ./data/
+
+  clean:all:
+    desc: Remove all generated files
+    deps: [clean, clean:data]
+
+  # =============================================================================
+  # Development Workflow Tasks
+  # =============================================================================
+
+  dev:
+    desc: Full development check (format, lint, test, build)
+    cmds:
+      - task: fmt
+      - task: lint
+      - task: test
+      - task: build
+
+  check:
+    desc: Quick check (vet, test)
+    cmds:
+      - task: vet
+      - task: test
+
+  ci:
+    desc: CI pipeline (lint, test with race, build)
+    cmds:
+      - task: lint
+      - task: test:race
+      - task: build
+
+  # =============================================================================
+  # Version & Info Tasks
+  # =============================================================================
+
+  version:
+    desc: Show version information
+    cmds:
+      - go run ./cmd/ducklingaling version
+
+  deps:
+    desc: Download and verify dependencies
+    cmds:
+      - go mod download
+      - go mod verify
+
+  deps:update:
+    desc: Update all dependencies
+    cmds:
+      - go get -u ./...
+      - go mod tidy
+
+  # =============================================================================
+  # Python Client Tasks
+  # =============================================================================
+
+  python:publish:
+    desc: Build and publish Python package to PyPI
+    dir: python
+    cmds:
+      - uv run --with build --with twine sh -c "python -m build && twine upload dist/*"
+
+  python:build:
+    desc: Build Python package
+    dir: python
+    cmds:
+      - uv run --with build python -m build
+
+  python:test:
+    desc: Run Python tests
+    dir: python
+    cmds:
+      - uv run pytest
+
+  python:lint:
+    desc: Run Python linter
+    dir: python
+    cmds:
+      - uv run ruff check .
+
+  python:lint:fix:
+    desc: Run Python linter with auto-fix
+    dir: python
+    cmds:
+      - uv run ruff check --fix .
+
+  # =============================================================================
+  # Help
+  # =============================================================================
+
+  default:
+    desc: Show available tasks
+    cmds:
+      - task --list

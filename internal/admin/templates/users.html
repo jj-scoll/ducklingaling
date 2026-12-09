@@ -1,0 +1,257 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="users-page">
+    {{if .Success}}
+    <div class="alert alert-success mb-4">
+        <strong>Success!</strong> {{.Success}}
+    </div>
+    {{end}}
+
+    {{if .Error}}
+    <div class="alert alert-error mb-4">
+        <strong>Error:</strong> {{.Error}}
+    </div>
+    {{end}}
+
+    <!-- Add New User Card -->
+    <div class="card mb-6">
+        <div class="card-header">
+            <h3>Add New User</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="/admin/users">
+                <input type="hidden" name="action" value="add">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="new_username">Username</label>
+                        <input type="text" id="new_username" name="new_username" class="form-control" placeholder="Enter username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_password">Password</label>
+                        <input type="password" id="new_password" name="new_password" class="form-control" placeholder="Enter password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_role">Role</label>
+                        <select id="new_role" name="new_role" class="form-control" required>
+                            <option value="admin">Admin (Full Access)</option>
+                            <option value="viewer">Viewer (Read-Only)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_databases">Databases</label>
+                        <input type="text" id="new_databases" name="new_databases" class="form-control" placeholder="db1, db2 (empty = all)">
+                    </div>
+                    <div class="form-group form-actions">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">Add User</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{if .Users}}
+    <!-- Existing Users -->
+    <div class="users-list">
+        {{range .Users}}
+        <div class="user-card card mb-4">
+            <form method="POST" action="/admin/users">
+                <input type="hidden" name="action" value="save">
+                <input type="hidden" name="username" value="{{.Username}}">
+                <div class="card-body">
+                    <div class="user-card-header">
+                        <div class="user-info">
+                            <span class="user-avatar">&#128100;</span>
+                            <div>
+                                <strong class="user-name">{{.Username}}</strong>
+                                <span class="badge {{if eq .AuthMethod "md5"}}badge-primary{{else}}badge-secondary{{end}}">
+                                    {{.AuthMethod}}
+                                </span>
+                                <span class="badge {{if eq .Role "admin"}}badge-success{{else}}badge-info{{end}}">
+                                    {{if eq .Role "viewer"}}viewer{{else}}admin{{end}}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="user-actions">
+                            <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                        </div>
+                    </div>
+                    <div class="user-card-fields">
+                        <div class="form-group">
+                            <label>Role</label>
+                            <select name="role" class="form-control">
+                                <option value="admin" {{if eq .Role "admin"}}selected{{end}}>Admin (Full Access)</option>
+                                <option value="viewer" {{if eq .Role "viewer"}}selected{{end}}>Viewer (Read-Only)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" name="password" class="form-control" placeholder="{{if .PasswordCleartext}}Leave empty to keep current{{else}}Set new password{{end}}">
+                        </div>
+                        <div class="form-group">
+                            <label>Databases <span class="text-muted">(comma-separated, empty = all)</span></label>
+                            <input type="text" name="databases" class="form-control" value="{{.DatabasesStr}}" placeholder="db1, db2, db3">
+                        </div>
+                    </div>
+                </div>
+            </form>
+            <div class="card-footer">
+                <form method="POST" action="/admin/users" class="delete-form" onsubmit="return confirm('Are you sure you want to delete user {{.Username}}? This cannot be undone.');">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="username" value="{{.Username}}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete User</button>
+                </form>
+            </div>
+        </div>
+        {{end}}
+    </div>
+    {{else}}
+    <div class="empty-state">
+        <div class="empty-state-icon">&#128101;</div>
+        <h3>No Users Configured</h3>
+        <p>Add your first user using the form above.</p>
+    </div>
+    {{end}}
+
+    <div class="card mt-6">
+        <div class="card-header">
+            <h3>User Configuration</h3>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info">
+                <div>
+                    <strong>Configuration Info</strong>
+                    <p class="mt-2 mb-0">Users are stored in <code>{{.UsersFile}}</code>. Changes made here are automatically saved to the YAML file.</p>
+                </div>
+            </div>
+            <div class="config-grid mt-4">
+                <div class="config-item">
+                    <span class="config-key">Auth Method</span>
+                    <span class="config-value">{{.AuthMethod}}</span>
+                </div>
+                <div class="config-item">
+                    <span class="config-key">Users File</span>
+                    <span class="config-value">{{.UsersFile}}</span>
+                </div>
+                <div class="config-item">
+                    <span class="config-key">Total Users</span>
+                    <span class="config-value">{{len .Users}}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1rem;
+    align-items: end;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.user-card {
+    overflow: hidden;
+}
+
+.user-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.user-avatar {
+    font-size: 1.5rem;
+}
+
+.user-name {
+    font-size: 1.1rem;
+    margin-right: 0.5rem;
+}
+
+.user-card-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr 2fr;
+    gap: 1rem;
+}
+
+.card-footer {
+    padding: 0.75rem 1.25rem;
+    background-color: var(--bg-secondary);
+    border-top: 1px solid var(--border-color);
+}
+
+.btn-outline-danger {
+    background-color: transparent;
+    border: 1px solid var(--danger);
+    color: var(--danger);
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--danger);
+    color: white;
+}
+
+.delete-form {
+    display: inline;
+}
+
+.alert-success {
+    background-color: rgba(40, 167, 69, 0.1);
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.alert-error {
+    background-color: rgba(220, 53, 69, 0.1);
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+@media (max-width: 768px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .user-card-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .user-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .user-actions {
+        width: 100%;
+    }
+
+    .user-actions .btn {
+        width: 100%;
+    }
+}
+</style>
+{{end}}

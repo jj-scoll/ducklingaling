@@ -1,0 +1,110 @@
+<div class="stats-grid">
+    <div class="stat-card success">
+        <h4>Memory Usage</h4>
+        <p class="stat-value">{{.Stats.MemoryUsage}}</p>
+        <p class="stat-label">of {{.Stats.MemoryLimit}} limit</p>
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: {{.Stats.MemoryUsagePercent}}%"></div>
+        </div>
+    </div>
+    <div class="stat-card info">
+        <h4>Active Connections</h4>
+        <p class="stat-value">{{.Stats.ActiveConnections}}</p>
+        <p class="stat-label">Currently connected</p>
+    </div>
+    <div class="stat-card">
+        <h4>Total Queries</h4>
+        <p class="stat-value">{{.Stats.TotalQueries}}</p>
+        <p class="stat-label">Since server start</p>
+    </div>
+    <div class="stat-card warning">
+        <h4>Avg Latency</h4>
+        <p class="stat-value">{{.Stats.AvgLatencyMs}} ms</p>
+        <p class="stat-label">Query response time</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h4>Database Size</h4>
+        <p class="stat-value">{{.Stats.DatabaseSize}}</p>
+        <p class="stat-label">Total storage used</p>
+    </div>
+    <div class="stat-card">
+        <h4>Table Count</h4>
+        <p class="stat-value">{{.Stats.TableCount}}</p>
+        <p class="stat-label">Tables in database</p>
+    </div>
+    <div class="stat-card">
+        <h4>Total Rows</h4>
+        <p class="stat-value">{{.Stats.TotalRowCount}}</p>
+        <p class="stat-label">Across all tables</p>
+    </div>
+    <div class="stat-card">
+        <h4>Query Throughput</h4>
+        <p class="stat-value">{{printf "%.1f" .Stats.QueryThroughput}}</p>
+        <p class="stat-label">Queries per minute</p>
+    </div>
+</div>
+
+{{if .Stats.CacheEnabled}}
+<div class="card">
+    <div class="card-header">
+        <h3>Cache Statistics</h3>
+    </div>
+    <div class="card-body">
+        <div class="info-grid">
+            <div class="info-row">
+                <span class="info-label">Cache Size</span>
+                <span class="info-value">{{.Stats.CacheSize}}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Hit Rate</span>
+                <span class="info-value">{{printf "%.1f" .Stats.CacheHitRate}}%</span>
+            </div>
+        </div>
+    </div>
+</div>
+{{end}}
+
+<div class="info-grid">
+    <div class="card">
+        <div class="card-header">
+            <h3>Performance Metrics</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">Total Connections</span>
+                <span class="info-value">{{.Stats.TotalConnections}}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Memory Used</span>
+                <span class="info-value">{{.Stats.MemoryUsage}}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Memory Limit</span>
+                <span class="info-value">{{.Stats.MemoryLimit}}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Storage Information</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">Database Size</span>
+                <span class="info-value">{{.Stats.DatabaseSize}}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Tables</span>
+                <span class="info-value">{{.Stats.TableCount}}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Total Rows</span>
+                <span class="info-value">{{.Stats.TotalRowCount}}</span>
+            </div>
+        </div>
+    </div>
+</div>

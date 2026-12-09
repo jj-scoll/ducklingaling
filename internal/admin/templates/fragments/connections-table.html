@@ -1,0 +1,64 @@
+{{if .}}
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Database</th>
+            <th>Remote Address</th>
+            <th>Connected</th>
+            <th>Last Activity</th>
+            <th>State</th>
+            <th>Current Query</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{range .}}
+        <tr id="conn-{{.ID}}" class="htmx-swapping">
+            <td><code>{{.ID}}</code></td>
+            <td><strong>{{.Username}}</strong></td>
+            <td><span class="badge badge-secondary">{{.Database}}</span></td>
+            <td><code class="text-sm">{{.RemoteAddr}}</code></td>
+            <td class="text-sm">{{.ConnectedAtFormatted}}</td>
+            <td class="text-sm">{{.LastActivityFormatted}}</td>
+            <td>
+                {{if .TwoFAPending}}
+                <span class="badge badge-warning">2FA Pending</span>
+                {{else if eq .TxState "I"}}
+                <span class="badge badge-success">Idle</span>
+                {{else if eq .TxState "T"}}
+                <span class="badge badge-info">In Transaction</span>
+                {{else if eq .TxState "E"}}
+                <span class="badge badge-danger">Error</span>
+                {{else}}
+                <span class="badge badge-secondary">{{.TxState}}</span>
+                {{end}}
+            </td>
+            <td>
+                {{if .CurrentQuery}}
+                <code class="query-preview">{{.CurrentQuery}}</code>
+                {{else}}
+                <span class="text-muted">-</span>
+                {{end}}
+            </td>
+            <td class="actions">
+                <button class="btn btn-sm btn-danger"
+                        hx-post="/admin/api/connections/{{.ID}}/kill"
+                        hx-confirm="Are you sure you want to kill connection {{.ID}}?"
+                        hx-target="#conn-{{.ID}}"
+                        hx-swap="outerHTML swap:500ms">
+                    Kill
+                </button>
+            </td>
+        </tr>
+        {{end}}
+    </tbody>
+</table>
+{{else}}
+<div class="empty-state">
+    <div class="empty-state-icon">🔌</div>
+    <h3>No Active Connections</h3>
+    <p>No clients are currently connected to the server.</p>
+</div>
+{{end}}

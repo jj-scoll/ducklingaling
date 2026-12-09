@@ -1,0 +1,511 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="flex gap-4">
+    <!-- Saved Queries Sidebar -->
+    <div class="saved-queries-sidebar" style="width: 280px; flex-shrink: 0;">
+        <div class="card">
+            <div class="card-header">
+                <h3 style="font-size: 1rem; margin: 0;">Saved Queries</h3>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <div id="saved-queries-list" style="max-height: 400px; overflow-y: auto;">
+                    <div class="empty-state" style="padding: 2rem;">
+                        <p style="margin: 0; color: #666; font-size: 0.875rem;">Loading...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Query Area -->
+    <div style="flex: 1;">
+        <div class="card">
+            <div class="card-header flex justify-between items-center">
+                <h3>SQL Editor</h3>
+                <button type="button" class="btn btn-secondary" onclick="showSaveQueryModal()">Save Query</button>
+            </div>
+            <div class="card-body">
+                <form action="/admin/query" method="POST">
+                    <div class="query-editor">
+                        <textarea id="sql" name="sql" rows="8" placeholder="SELECT * FROM lake.information_schema.tables LIMIT 10;">{{.SQL}}</textarea>
+                    </div>
+                    <div class="query-actions">
+                        <button type="submit" class="btn btn-primary">Execute Query</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+{{if .Result}}
+<div class="query-results">
+    {{if .Result.Error}}
+    <div class="alert alert-error">
+        <div>
+            <strong>Query Error</strong>
+            <p class="mt-2 mb-0">{{.Result.Error}}</p>
+        </div>
+    </div>
+    {{else}}
+    <div class="card">
+        <div class="card-header flex justify-between items-center">
+            <h3>Results</h3>
+            <div class="flex items-center gap-4">
+                <div class="query-meta">
+                    <span><strong>{{.Result.RowCount}}</strong> rows</span>
+                    <span>{{.Result.ExecutionTime}}</span>
+                </div>
+                <div class="flex gap-2">
+                    <form action="/admin/query/export/csv" method="POST" style="display: inline;">
+                        <input type="hidden" name="sql" value="{{.SQL}}">
+                        <button type="submit" class="btn btn-secondary">Export CSV</button>
+                    </form>
+                    <form action="/admin/query/export/json" method="POST" style="display: inline;">
+                        <input type="hidden" name="sql" value="{{.SQL}}">
+                        <button type="submit" class="btn btn-secondary">Export JSON</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            {{if .Result.Rows}}
+            <div class="table-container" style="border: none; box-shadow: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            {{range .Result.Columns}}
+                            <th>{{.}}</th>
+                            {{end}}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .Result.Rows}}
+                        <tr>
+                            {{range .}}
+                            <td>{{.}}</td>
+                            {{end}}
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+            {{else}}
+            <div class="empty-state">
+                <div class="empty-state-icon">✓</div>
+                <h3>Query Executed</h3>
+                <p>No results returned</p>
+            </div>
+            {{end}}
+        </div>
+    </div>
+    {{end}}
+</div>
+{{end}}
+
+<!-- Auto-refreshing query history -->
+<div id="query-history-container"
+     class="mt-4"
+     hx-get="/admin/api/query/history"
+     hx-trigger="load, every 5s">
+    {{if .History}}
+    <div class="card">
+        <div class="card-header">
+            <h3>Query History</h3>
+            <p style="font-size: 0.875rem; color: #6b7280; margin: 0.5rem 0 0 0;">Click on any query to load it into the editor</p>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-container" style="border: none; box-shadow: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">Status</th>
+                            <th>Query</th>
+                            <th style="width: 120px;">User</th>
+                            <th style="width: 100px;">Time</th>
+                            <th style="width: 100px;">Duration</th>
+                            <th style="width: 80px;">Rows</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range .History}}
+                        <tr class="history-row" data-sql="{{.SQL}}" style="cursor: pointer;" onclick="loadQueryIntoEditor(this.getAttribute('data-sql'))">
+                            <td>
+                                {{if .Success}}
+                                <span style="color: #10b981; font-size: 1.25rem;" title="Success">✓</span>
+                                {{else}}
+                                <span style="color: #ef4444; font-size: 1.25rem;" title="{{.ErrorMessage}}">✗</span>
+                                {{end}}
+                            </td>
+                            <td>
+                                <span title="{{.SQL}}">{{.TruncatedSQL}}</span>
+                            </td>
+                            <td>{{.Username}}</td>
+                            <td title="{{.TimestampFull}}">{{.Timestamp}}</td>
+                            <td>{{.ExecutionTime}}</td>
+                            <td>{{.RowCount}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {{else}}
+    <div class="card">
+        <div class="card-header">
+            <h3>Query History</h3>
+        </div>
+        <div class="card-body">
+            <div class="empty-state">
+                <div class="empty-state-icon">📜</div>
+                <h3>No Query History</h3>
+                <p>Execute a query to see it appear here</p>
+            </div>
+        </div>
+    </div>
+    {{end}}
+</div>
+    </div>
+</div>
+
+<!-- Save Query Modal -->
+<div id="save-query-modal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header">
+            <h3>Save Query</h3>
+            <button type="button" class="modal-close" onclick="closeSaveQueryModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="save-query-form" onsubmit="saveQuery(event)">
+                <div class="form-group">
+                    <label for="query-name">Name</label>
+                    <input type="text" id="query-name" name="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="query-description">Description (optional)</label>
+                    <textarea id="query-description" name="description" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="query-public" name="isPublic">
+                        Make public (visible to all users)
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeSaveQueryModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.saved-queries-sidebar .query-item {
+    padding: 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.saved-queries-sidebar .query-item:hover {
+    background-color: #f9fafb;
+}
+
+.saved-queries-sidebar .query-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+}
+
+.saved-queries-sidebar .query-item-name {
+    font-weight: 500;
+    color: #111827;
+    font-size: 0.875rem;
+}
+
+.saved-queries-sidebar .query-item-meta {
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.saved-queries-sidebar .query-item-delete {
+    background: none;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    padding: 0.25rem;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.saved-queries-sidebar .query-item-delete:hover {
+    color: #dc2626;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #6b7280;
+    padding: 0;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-close:hover {
+    color: #111827;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: 1.5rem;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: #374151;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    font-size: 0.875rem;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+</style>
+
+<script>
+// Global function to load query into editor (called from HTMX-loaded content)
+function loadQueryIntoEditor(sql) {
+    const sqlTextarea = document.getElementById('sql');
+    if (sql && sqlTextarea) {
+        sqlTextarea.value = sql;
+        sqlTextarea.focus();
+        // Scroll to top to see the editor
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+// Load saved queries on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadSavedQueries();
+});
+
+async function loadSavedQueries() {
+    try {
+        const response = await fetch('/admin/api/queries/saved');
+        if (!response.ok) throw new Error('Failed to load saved queries');
+
+        const queries = await response.json();
+        const listEl = document.getElementById('saved-queries-list');
+
+        // Clear existing content
+        listEl.textContent = '';
+
+        if (queries && queries.length > 0) {
+            queries.forEach(q => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'query-item';
+                itemDiv.onclick = () => loadQuery(q.SQL);
+
+                const headerDiv = document.createElement('div');
+                headerDiv.className = 'query-item-header';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'query-item-name';
+                nameSpan.textContent = q.Name;
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'query-item-delete';
+                deleteBtn.textContent = '×';
+                deleteBtn.title = 'Delete';
+                deleteBtn.onclick = (e) => deleteQuery(e, q.ID);
+
+                headerDiv.appendChild(nameSpan);
+                headerDiv.appendChild(deleteBtn);
+
+                const metaDiv = document.createElement('div');
+                metaDiv.className = 'query-item-meta';
+                metaDiv.textContent = (q.IsPublic ? '🌐 Public' : '🔒 Private') + ' · ' + q.CreatedBy;
+
+                itemDiv.appendChild(headerDiv);
+                itemDiv.appendChild(metaDiv);
+
+                listEl.appendChild(itemDiv);
+            });
+        } else {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'empty-state';
+            emptyDiv.style.padding = '2rem';
+            const emptyP = document.createElement('p');
+            emptyP.style.margin = '0';
+            emptyP.style.color = '#666';
+            emptyP.style.fontSize = '0.875rem';
+            emptyP.textContent = 'No saved queries';
+            emptyDiv.appendChild(emptyP);
+            listEl.appendChild(emptyDiv);
+        }
+    } catch (error) {
+        console.error('Failed to load saved queries:', error);
+        const listEl = document.getElementById('saved-queries-list');
+        listEl.textContent = '';
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'empty-state';
+        errorDiv.style.padding = '2rem';
+        const errorP = document.createElement('p');
+        errorP.style.margin = '0';
+        errorP.style.color = '#ef4444';
+        errorP.style.fontSize = '0.875rem';
+        errorP.textContent = 'Error loading queries';
+        errorDiv.appendChild(errorP);
+        listEl.appendChild(errorDiv);
+    }
+}
+
+function loadQuery(sql) {
+    document.getElementById('sql').value = sql;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showSaveQueryModal() {
+    const sql = document.getElementById('sql').value.trim();
+    if (!sql) {
+        alert('Please enter a query before saving');
+        return;
+    }
+    document.getElementById('save-query-modal').style.display = 'flex';
+}
+
+function closeSaveQueryModal() {
+    document.getElementById('save-query-modal').style.display = 'none';
+    document.getElementById('save-query-form').reset();
+}
+
+async function saveQuery(event) {
+    event.preventDefault();
+
+    const form = event.target;
+    const name = form.name.value;
+    const description = form.description.value;
+    const isPublic = form.isPublic.checked;
+    const sql = document.getElementById('sql').value;
+
+    try {
+        const response = await fetch('/admin/api/queries/saved', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                name: name,
+                sql: sql,
+                description: description,
+                isPublic: isPublic
+            })
+        });
+
+        if (!response.ok) {
+            const error = await response.text();
+            throw new Error(error);
+        }
+
+        closeSaveQueryModal();
+        loadSavedQueries();
+        alert('Query saved successfully!');
+    } catch (error) {
+        alert('Failed to save query: ' + error.message);
+    }
+}
+
+async function deleteQuery(event, queryId) {
+    event.stopPropagation();
+
+    if (!confirm('Are you sure you want to delete this query?')) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/admin/api/queries/saved?id=' + encodeURIComponent(queryId), {
+            method: 'DELETE'
+        });
+
+        if (!response.ok) {
+            const error = await response.text();
+            throw new Error(error);
+        }
+
+        loadSavedQueries();
+    } catch (error) {
+        alert('Failed to delete query: ' + error.message);
+    }
+}
+
+// Close modal when clicking outside
+document.addEventListener('click', function(event) {
+    const modal = document.getElementById('save-query-modal');
+    if (event.target === modal) {
+        closeSaveQueryModal();
+    }
+});
+</script>
+{{end}}

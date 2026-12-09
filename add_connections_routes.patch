@@ -1,0 +1,21 @@
+--- a/internal/admin/server.go
++++ b/internal/admin/server.go
+@@ -174,6 +174,7 @@
+ 	server.mux.HandleFunc("/admin/security", server.requireAuth(server.securityHandler))
+ 	server.mux.HandleFunc("/admin/audit", server.requireAuth(server.auditHandler))
+ 	server.mux.HandleFunc("/admin/stats", server.requireAuth(server.statsHandler))
++	server.mux.HandleFunc("/admin/connections", server.requireAuth(server.connectionsHandler))
+
+ 	// API endpoint for table cache status (for auto-refresh)
+ 	server.mux.HandleFunc("/admin/api/tables/status", server.requireAuth(server.tableCacheStatusHandler))
+@@ -187,6 +188,10 @@
+ 	// API endpoint for statistics (for AJAX refresh)
+ 	server.mux.HandleFunc("/admin/api/stats", server.requireAuth(server.statsAPIHandler))
+
++	// API endpoints for connections (for AJAX refresh and kill)
++	server.mux.HandleFunc("/admin/api/connections", server.requireAuth(server.connectionsAPIHandler))
++	server.mux.HandleFunc("/admin/api/connections/", server.requireAuth(server.killConnectionHandler))
++
+ 	// Wrap all routes with error handler for 404/500
+ 	// Task T050: Error handler middleware
+ 	wrappedMux := server.errorHandler(server.mux)

@@ -1,0 +1,152 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="dashboard-header">
+    <div class="refresh-status">
+        <span class="refresh-indicator htmx-indicator" id="dashboardIndicator">●</span>
+        <span>Auto-refresh every 10 seconds</span>
+        <button class="btn btn-sm btn-outline"
+                hx-get="/admin/api/dashboard/stats"
+                hx-target="#dashboard-stats"
+                hx-indicator="#dashboardIndicator">
+            Refresh Now
+        </button>
+    </div>
+</div>
+
+<!-- Auto-refreshing stats -->
+<div id="dashboard-stats"
+     hx-get="/admin/api/dashboard/stats"
+     hx-trigger="load, every 10s"
+     hx-indicator="#dashboardIndicator">
+
+    <!-- Initial server-rendered content -->
+    <div class="stats-grid">
+        <div class="stat-card success">
+            <h4>Uptime</h4>
+            <p class="stat-value">{{.Status.Uptime}}</p>
+            <p class="stat-label">Server running time</p>
+        </div>
+        <div class="stat-card info">
+            <h4>Active Connections</h4>
+            <p class="stat-value">{{.Status.ActiveConnections}}</p>
+            <p class="stat-label">Currently connected clients</p>
+        </div>
+        <div class="stat-card">
+            <h4>Total Connections</h4>
+            <p class="stat-value">{{.Status.TotalConnections}}</p>
+            <p class="stat-label">Since server start</p>
+        </div>
+        <div class="stat-card">
+            <h4>Total Queries</h4>
+            <p class="stat-value">{{.Status.TotalQueries}}</p>
+            <p class="stat-label">Queries executed</p>
+        </div>
+        <div class="stat-card warning">
+            <h4>Avg Latency</h4>
+            <p class="stat-value">{{.Status.AvgLatency}}</p>
+            <p class="stat-label">Query response time</p>
+        </div>
+    </div>
+</div>
+
+<div class="info-grid">
+    <div class="card">
+        <div class="card-header">
+            <h3>Storage</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">Type</span>
+                <span class="info-value">{{.Storage.Type}}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Path</span>
+                <span class="info-value">{{.Storage.Path}}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Cache</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">Status</span>
+                <span class="info-value">
+                    {{if .Cache.Enabled}}
+                    <span class="badge badge-success">Enabled</span>
+                    {{else}}
+                    <span class="badge badge-secondary">Disabled</span>
+                    {{end}}
+                </span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Max Memory</span>
+                <span class="info-value">{{.Cache.MaxMemory}}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Version Info</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row">
+                <span class="info-label">DuckDB</span>
+                <span class="info-value">{{.Version.DuckDB}}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">DuckLake</span>
+                <span class="info-value">{{.Version.DuckLake}}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Platform</span>
+                <span class="info-value">{{.Version.Platform}}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.dashboard-header {
+    margin-bottom: 1rem;
+}
+
+.refresh-status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: var(--bg-secondary);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.refresh-indicator {
+    color: var(--success);
+    transition: color 0.3s ease;
+}
+
+.htmx-request .refresh-indicator {
+    color: var(--warning);
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.stats-grid {
+    transition: opacity 0.3s ease;
+}
+
+.htmx-swapping .stats-grid {
+    opacity: 0.7;
+}
+</style>
+{{end}}

@@ -1,0 +1,421 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="alerts-page">
+    {{if .Success}}
+    <div class="alert alert-success mb-4">
+        <strong>Success!</strong> {{.Success}}
+    </div>
+    {{end}}
+
+    {{if .Error}}
+    <div class="alert alert-error mb-4">
+        <strong>Error:</strong> {{.Error}}
+    </div>
+    {{end}}
+
+    <!-- Add New Alert Card -->
+    <div class="card mb-6">
+        <div class="card-header">
+            <h3>Create New Alert Rule</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="/admin/alerts">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="new_name">Alert Name</label>
+                        <input type="text" id="new_name" name="name" class="form-control" placeholder="High Connections Alert" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_condition">Condition</label>
+                        <input type="text" id="new_condition" name="condition" class="form-control" placeholder="connections_active > 50" required>
+                        <small class="text-muted">Format: metric operator value (e.g., "connections_active > 50")</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_action">Action</label>
+                        <input type="text" id="new_action" name="action" class="form-control" placeholder="log or https://webhook.example.com">
+                        <small class="text-muted">Leave empty or "log" to only log, or provide webhook URL</small>
+                    </div>
+                    <div class="form-group form-actions">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn btn-primary">Create Alert</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="alert alert-info mt-4">
+                <strong>Available Metrics:</strong>
+                <ul class="metrics-list">
+                    <li><code>connections_active</code> - Current active connections</li>
+                    <li><code>connections_total</code> - Total connections since startup</li>
+                    <li><code>queries_total</code> - Total queries executed</li>
+                    <li><code>query_latency_avg_ms</code> - Average query latency in milliseconds</li>
+                </ul>
+                <strong>Supported Operators:</strong> <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>==</code>, <code>!=</code>
+            </div>
+        </div>
+    </div>
+
+    {{if .Rules}}
+    <!-- Alert Rules -->
+    <div class="card mb-6">
+        <div class="card-header">
+            <h3>Alert Rules</h3>
+        </div>
+        <div class="card-body">
+            <div class="rules-list">
+                {{range .Rules}}
+                <div class="rule-item {{if not .Enabled}}rule-disabled{{end}}">
+                    <div class="rule-header">
+                        <div class="rule-info">
+                            <h4 class="rule-name">
+                                {{.Name}}
+                                {{if .Enabled}}
+                                <span class="badge badge-success">Enabled</span>
+                                {{else}}
+                                <span class="badge badge-secondary">Disabled</span>
+                                {{end}}
+                            </h4>
+                            <div class="rule-details">
+                                <span class="rule-condition"><strong>Condition:</strong> <code>{{.Condition}}</code></span>
+                                {{if .Action}}
+                                <span class="rule-action"><strong>Action:</strong> {{.Action}}</span>
+                                {{end}}
+                                <span class="rule-meta">Created by {{.CreatedBy}} on {{.CreatedAt.Format "2006-01-02 15:04"}}</span>
+                            </div>
+                        </div>
+                        <div class="rule-actions">
+                            <form method="POST" action="/admin/alerts/{{.ID}}/toggle" style="display: inline;">
+                                <button type="submit" class="btn btn-sm {{if .Enabled}}btn-warning{{else}}btn-success{{end}}">
+                                    {{if .Enabled}}Disable{{else}}Enable{{end}}
+                                </button>
+                            </form>
+                            <form method="POST" action="/admin/alerts/{{.ID}}/delete" style="display: inline;"
+                                  onsubmit="return confirm('Are you sure you want to delete this alert rule?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+    {{else}}
+    <div class="card mb-6">
+        <div class="card-header">
+            <h3>Alert Rules</h3>
+        </div>
+        <div class="card-body">
+            <div class="empty-state">
+                <div class="empty-state-icon">🔔</div>
+                <h3>No Alert Rules Configured</h3>
+                <p>Create your first alert rule using the form above.</p>
+            </div>
+        </div>
+    </div>
+    {{end}}
+
+    <!-- Recent Alert Firings -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Recent Alert Firings</h3>
+        </div>
+        <div class="card-body">
+            {{if .Firings}}
+            <div class="firings-list">
+                {{range .Firings}}
+                <div class="firing-item">
+                    <div class="firing-icon">⚠️</div>
+                    <div class="firing-details">
+                        <div class="firing-header">
+                            <strong>{{.RuleName}}</strong>
+                            <span class="firing-time">{{.FiredAt.Format "2006-01-02 15:04:05"}}</span>
+                        </div>
+                        <div class="firing-message">{{.Message}}</div>
+                        <div class="firing-values">
+                            <span>Current: <code>{{printf "%.2f" .CurrentValue}}</code></span>
+                            <span>Threshold: <code>{{printf "%.2f" .Threshold}}</code></span>
+                        </div>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+            {{else}}
+            <div class="empty-state">
+                <div class="empty-state-icon">✅</div>
+                <h3>No Recent Alert Firings</h3>
+                <p>All systems are operating normally.</p>
+            </div>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<style>
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr 2fr auto;
+    gap: 1rem;
+    align-items: end;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.form-group small {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+
+.metrics-list {
+    margin: 0.5rem 0;
+    padding-left: 1.5rem;
+}
+
+.metrics-list li {
+    margin: 0.25rem 0;
+}
+
+.rules-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.rule-item {
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: var(--bg-card);
+}
+
+.rule-item.rule-disabled {
+    opacity: 0.6;
+    background-color: var(--bg-secondary);
+}
+
+.rule-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.rule-info {
+    flex: 1;
+}
+
+.rule-name {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.rule-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.rule-condition code {
+    background-color: var(--bg-secondary);
+    padding: 0.125rem 0.375rem;
+    border-radius: 3px;
+    font-size: 0.875rem;
+}
+
+.rule-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.firings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.firing-item {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem;
+    border-left: 3px solid var(--warning);
+    background-color: rgba(255, 193, 7, 0.05);
+    border-radius: 4px;
+}
+
+.firing-icon {
+    font-size: 1.5rem;
+}
+
+.firing-details {
+    flex: 1;
+}
+
+.firing-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.firing-time {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.firing-message {
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+}
+
+.firing-values {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.875rem;
+}
+
+.firing-values code {
+    background-color: var(--bg-secondary);
+    padding: 0.125rem 0.375rem;
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+    margin: 0 0 0.5rem 0;
+    color: var(--text-secondary);
+}
+
+.empty-state p {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 4px;
+}
+
+.badge-success {
+    background-color: var(--success);
+    color: white;
+}
+
+.badge-secondary {
+    background-color: var(--text-muted);
+    color: white;
+}
+
+.badge-primary {
+    background-color: var(--primary);
+    color: white;
+}
+
+.alert {
+    padding: 1rem 1.25rem;
+    border-radius: 6px;
+    border: 1px solid;
+}
+
+.alert-info {
+    background-color: rgba(13, 110, 253, 0.1);
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+
+.alert-success {
+    background-color: rgba(40, 167, 69, 0.1);
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.alert-error {
+    background-color: rgba(220, 53, 69, 0.1);
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+.btn-warning {
+    background-color: var(--warning);
+    color: var(--text-dark);
+    border: none;
+}
+
+.btn-warning:hover {
+    background-color: #e0a800;
+}
+
+.btn-outline-danger {
+    background-color: transparent;
+    border: 1px solid var(--danger);
+    color: var(--danger);
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--danger);
+    color: white;
+}
+
+@media (max-width: 768px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .rule-header {
+        flex-direction: column;
+    }
+
+    .rule-actions {
+        width: 100%;
+    }
+
+    .rule-actions form {
+        flex: 1;
+    }
+
+    .rule-actions .btn {
+        width: 100%;
+    }
+
+    .firing-item {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .firing-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+}
+</style>
+{{end}}

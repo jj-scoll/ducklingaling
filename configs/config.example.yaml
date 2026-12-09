@@ -1,0 +1,314 @@
+# ducklingaling Example Configuration
+# Copy this file to config.yaml and customize for your environment
+# All values shown are the defaults unless otherwise noted
+
+# Server configuration
+server:
+  # TCP port for PostgreSQL wire protocol
+  # Default: 5432
+  port: 5432
+
+  # Bind address (0.0.0.0 = all interfaces, 127.0.0.1 = localhost only)
+  # Default: "0.0.0.0"
+  host: "0.0.0.0"
+
+  # Maximum concurrent client connections
+  # Default: 100
+  max_connections: 100
+
+  # Maximum time a query can run before being cancelled
+  # Default: "30s"
+  query_timeout: "30s"
+
+  # Maximum rows returned by SELECT queries without explicit LIMIT
+  # Prevents "SELECT * FROM large_table" from freezing your system
+  # 0 = no limit (dangerous)
+  # Default: 10000
+  max_result_rows: 10000
+
+# Authentication configuration
+auth:
+  # Authentication method: cleartext, md5, scram-sha-256
+  # md5 is widely compatible, scram-sha-256 is more secure
+  # Default: "md5"
+  method: "md5"
+
+  # Path to users configuration file (see users.example.yaml)
+  # Default: "users.yaml"
+  users_file: "users.yaml"
+
+# Admin Web UI Configuration
+# The admin UI provides a web-based interface for server monitoring,
+# table browsing, query execution, and configuration viewing.
+admin:
+  # Enable the admin web UI (default: false)
+  # When disabled, no HTTP server is started for admin
+  enabled: false
+
+  # HTTP port for admin UI (required when enabled)
+  # Choose a port different from the PostgreSQL port
+  port: 8080
+
+  # Session timeout for admin logins (default: 30m)
+  # Sessions expire after this period of inactivity
+  session_timeout: "30m"
+
+  # Use secure cookies (default: true)
+  # Set to false only for local development without HTTPS
+  # In production, always use true with HTTPS
+  secure_cookies: true
+
+# Storage backend configuration
+storage:
+  # Storage type: local or s3
+  # Default: "local"
+  type: "local"
+
+  # Local filesystem path for DuckDB data files
+  # Used when type=local
+  # Default: "./data"
+  path: "./data"
+
+  # S3 configuration (used when type=s3)
+  # No defaults - must be configured when using S3
+  # s3:
+  #   bucket: "my-bucket"          # Required: S3 bucket name
+  #   prefix: ""                   # Optional: prefix for all objects
+  #   region: "us-east-1"          # Required: AWS region
+  #   endpoint: ""                 # Optional: custom endpoint for MinIO, etc.
+  #
+  #   # Credential source: "env", "profile", "sso", or "iam"
+  #   # - "env": Uses AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY environment variables
+  #   # - "profile": Uses credentials from ~/.aws/credentials file
+  #   # - "sso": Uses AWS SSO credentials (requires aws sso login first)
+  #   # - "iam": Uses IAM role or instance profile (for EC2/ECS/Lambda)
+  #   # Default: "env"
+  #   credential_source: "sso"
+  #
+  #   # AWS profile name (used when credential_source is "profile" or "sso")
+  #   # For SSO, this should match your SSO profile name from ~/.aws/config
+  #   # If empty with "profile", uses default profile from ~/.aws/credentials
+  #   profile: "my-sso-profile"
+  #
+  #   # Enable automatic credential refresh for SSO/temporary credentials
+  #   # Default: true
+  #   refresh: true
+
+# DuckLake catalog configuration
+catalog:
+  # Catalog type: sqlite or postgres
+  # sqlite is simpler, postgres allows shared catalogs across instances
+  # Default: "sqlite"
+  type: "sqlite"
+
+  # SQLite database path (used when type=sqlite)
+  # Default: "catalog.db"
+  path: "catalog.db"
+
+  # PostgreSQL connection string (used when type=postgres)
+  # Supports both URI format and libpq format:
+  #   URI: "postgres://user:pass@host:5432/catalog_db"
+  #   libpq: "dbname=catalog_db user=myuser password=mypass host=localhost port=5432"
+  # No default - must be configured when using postgres
+  # connection_string: ""
+
+  # AWS Secrets Manager for PostgreSQL credentials (recommended for production)
+  # When configured, credentials are fetched from AWS Secrets Manager instead of connection_string
+  # The secret should contain JSON with keys: username, password, host, port, dbname
+  # Example secret JSON: {"username":"myuser","password":"mypass","host":"myhost","port":5432,"dbname":"mydb"}
+  # aws_secret:
+  #   name: "prod/ducklingaling/postgres"     # Secret name or ARN
+  #   region: "us-east-1"                   # AWS region (optional, uses default)
+  #   profile: "admin-emc"                  # AWS profile for auth (optional, uses SSO/default chain)
+
+# Query cache configuration
+cache:
+  # Enable caching of query results in a persistent database
+  # Cached tables are stored in a separate DuckDB file for persistence across restarts
+  # Cache is automatically warmed up on startup with all existing lake tables
+  # Default: true
+  enabled: true
+
+  # Maximum size for cached data
+  # Accepts units: KB, MB, GB (e.g., "512MB", "2GB", "50GB")
+  # Note: This is a logical limit - actual disk usage may vary
+  # Default: "50GB"
+  max_memory: "50GB"
+
+  # Path to cache database file
+  # Cache tables are stored here for persistence across restarts
+  # Default: "cache.db"
+  path: "cache.db"
+
+# DuckDB engine configuration
+duckdb:
+  # Number of threads for query execution
+  # 0 = use all available CPU cores
+  # Set to a specific number to limit CPU usage in shared environments
+  # Default: 0
+  threads: 0
+
+  # Maximum memory DuckDB can use for query execution
+  # Empty = no limit (uses available system memory)
+  # Examples: "4GB", "8GB", "16GB"
+  # This is separate from cache.max_memory which controls the query cache
+  # Default: "" (no limit)
+  memory_limit: ""
+
+  # Parquet compression algorithm for DuckLake writes
+  # Options: "snappy" (fast), "zstd" (smaller files), "gzip", "lz4", "uncompressed"
+  # ZSTD typically produces 40-60% smaller files than Snappy
+  # Default: "zstd"
+  parquet_compression: "zstd"
+
+  # Compression level for zstd (1-22)
+  # Higher = smaller files but slower writes
+  # Recommended: 3 (balanced), 9 (good compression), 17+ (maximum compression)
+  # Default: 3
+  parquet_compression_level: 3
+
+  # Row group size for Parquet files (number of rows per group)
+  # 0 = use DuckDB default (122880)
+  # Larger = better compression, smaller = better read parallelism
+  # Default: 0
+  parquet_row_group_size: 0
+
+  # Dictionary encoding threshold for Parquet columns
+  # 0 = always use dictionary encoding
+  # -1 = never use dictionary encoding
+  # 1.0 = use if compression ratio > 1
+  # 2.0 = use only if dictionary is 2x smaller (more aggressive)
+  # Default: 0
+  parquet_dictionary_ratio_threshold: 0
+
+# Automatic DuckLake maintenance configuration
+# DuckLake requires periodic maintenance to reclaim storage and optimize performance:
+# - Expire old snapshots (required to physically delete data)
+# - Cleanup files scheduled for deletion
+# - Remove orphaned files not tracked by metadata
+# - Merge small Parquet files for better query performance
+maintenance:
+  # Enable automatic maintenance
+  # Default: true
+  enabled: true
+
+  # How often to run CHECKPOINT (all-in-one maintenance)
+  # CHECKPOINT handles: snapshot expiration, file cleanup, orphan removal, file merging
+  # This is the recommended approach - simpler than individual operations
+  # Set to "0" to disable CHECKPOINT and use individual operations instead
+  # Default: "24h" (daily)
+  checkpoint_interval: "24h"
+
+  # Individual operation intervals (only used if checkpoint_interval is "0")
+  # These provide finer control when needed
+
+  # How often to expire old snapshots
+  # Default: "168h" (1 week)
+  expire_snapshots_interval: "168h"
+
+  # How often to cleanup files scheduled for deletion
+  # Default: "168h" (1 week)
+  cleanup_files_interval: "168h"
+
+  # How often to cleanup orphaned (untracked) files
+  # Default: "720h" (30 days)
+  orphan_cleanup_interval: "720h"
+
+  # How often to merge small adjacent Parquet files
+  # Default: "168h" (1 week)
+  merge_files_interval: "168h"
+
+  # How often to rewrite heavily-deleted data files
+  # DuckLake uses delete files to track deletions; rewriting consolidates data
+  # Default: "168h" (1 week)
+  rewrite_files_interval: "168h"
+
+  # Snapshot expiration threshold
+  # Snapshots older than this are expired during maintenance
+  # Time travel queries won't work beyond this age
+  # Default: "168h" (1 week)
+  expire_snapshots_older_than: "168h"
+
+  # File cleanup threshold
+  # Files scheduled for deletion older than this are removed
+  # Should be longer than your longest-running read transactions
+  # Default: "168h" (1 week)
+  cleanup_files_older_than: "168h"
+
+  # Rewrite delete threshold
+  # Controls when files are rewritten due to deletions (0-1)
+  # 0.5 = rewrite files with 50%+ deleted rows (aggressive)
+  # 0.95 = rewrite files with 95%+ deleted rows (conservative)
+  # Lower = better read performance, more I/O during maintenance
+  # Default: 0.95
+  rewrite_delete_threshold: 0.95
+
+  # Dry run mode - logs what would be cleaned without deleting
+  # Useful for testing maintenance configuration
+  # Default: false
+  dry_run: false
+
+# All configuration values can be overridden via environment variables:
+#
+# Server:
+#   DUCKLINGALING_SERVER_PORT=5432
+#   DUCKLINGALING_SERVER_HOST=0.0.0.0
+#   DUCKLINGALING_SERVER_MAX_CONNECTIONS=100
+#   DUCKLINGALING_SERVER_QUERY_TIMEOUT=30s
+#   DUCKLINGALING_SERVER_MAX_RESULT_ROWS=10000
+#
+# Auth:
+#   DUCKLINGALING_AUTH_METHOD=md5
+#   DUCKLINGALING_AUTH_USERS_FILE=users.yaml
+#
+# Admin:
+#   DUCKLINGALING_ADMIN_ENABLED=false
+#   DUCKLINGALING_ADMIN_PORT=8080
+#   DUCKLINGALING_ADMIN_SESSION_TIMEOUT=30m
+#   DUCKLINGALING_ADMIN_SECURE_COOKIES=true
+#
+# Storage:
+#   DUCKLINGALING_STORAGE_TYPE=local
+#   DUCKLINGALING_STORAGE_PATH=./data
+#   DUCKLINGALING_STORAGE_S3_BUCKET=my-bucket
+#   DUCKLINGALING_STORAGE_S3_PREFIX=
+#   DUCKLINGALING_STORAGE_S3_REGION=us-east-1
+#   DUCKLINGALING_STORAGE_S3_ENDPOINT=
+#   DUCKLINGALING_STORAGE_S3_CREDENTIAL_SOURCE=sso
+#   DUCKLINGALING_STORAGE_S3_PROFILE=my-sso-profile
+#   DUCKLINGALING_STORAGE_S3_REFRESH=true
+#
+# Catalog:
+#   DUCKLINGALING_CATALOG_TYPE=sqlite
+#   DUCKLINGALING_CATALOG_PATH=catalog.db
+#   DUCKLINGALING_CATALOG_CONNECTION_STRING=
+#   DUCKLINGALING_CATALOG_AWS_SECRET_NAME=prod/ducklingaling/postgres
+#   DUCKLINGALING_CATALOG_AWS_SECRET_REGION=us-east-1
+#   DUCKLINGALING_CATALOG_AWS_SECRET_PROFILE=admin-emc
+#
+# Cache:
+#   DUCKLINGALING_CACHE_ENABLED=true
+#   DUCKLINGALING_CACHE_MAX_MEMORY=50GB
+#   DUCKLINGALING_CACHE_PATH=cache.db
+#
+# DuckDB:
+#   DUCKLINGALING_DUCKDB_THREADS=0
+#   DUCKLINGALING_DUCKDB_MEMORY_LIMIT=
+#   DUCKLINGALING_DUCKDB_PARQUET_COMPRESSION=zstd
+#   DUCKLINGALING_DUCKDB_PARQUET_COMPRESSION_LEVEL=3
+#   DUCKLINGALING_DUCKDB_PARQUET_ROW_GROUP_SIZE=0
+#
+# Maintenance:
+#   DUCKLINGALING_MAINTENANCE_ENABLED=true
+#   DUCKLINGALING_MAINTENANCE_CHECKPOINT_INTERVAL=24h
+#   DUCKLINGALING_MAINTENANCE_EXPIRE_SNAPSHOTS_INTERVAL=168h
+#   DUCKLINGALING_MAINTENANCE_EXPIRE_SNAPSHOTS_OLDER_THAN=168h
+#   DUCKLINGALING_MAINTENANCE_CLEANUP_FILES_INTERVAL=168h
+#   DUCKLINGALING_MAINTENANCE_CLEANUP_FILES_OLDER_THAN=168h
+#   DUCKLINGALING_MAINTENANCE_ORPHAN_CLEANUP_INTERVAL=720h
+#   DUCKLINGALING_MAINTENANCE_MERGE_FILES_INTERVAL=168h
+#   DUCKLINGALING_MAINTENANCE_REWRITE_FILES_INTERVAL=168h
+#   DUCKLINGALING_MAINTENANCE_REWRITE_DELETE_THRESHOLD=0.95
+#   DUCKLINGALING_MAINTENANCE_DRY_RUN=false
+#
+# Format: DUCKLINGALING_<SECTION>_<KEY> (nested sections use underscores)

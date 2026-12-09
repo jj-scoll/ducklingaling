@@ -1,0 +1,90 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="mb-6">
+    <a href="/admin/tables" class="btn btn-outline btn-sm">&larr; Back to Tables</a>
+</div>
+
+<div class="stats-grid mb-8">
+    <div class="stat-card info">
+        <h4>Total Rows</h4>
+        <p class="stat-value">{{.RowCount}}</p>
+    </div>
+    <div class="stat-card">
+        <h4>Columns</h4>
+        <p class="stat-value">{{len .Columns}}</p>
+    </div>
+</div>
+
+<div class="card mb-6">
+    <div class="card-header">
+        <h3>Schema</h3>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        <div class="table-container" style="border: none; box-shadow: none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Column Name</th>
+                        <th>Data Type</th>
+                        <th>Nullable</th>
+                        <th>Default Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .Columns}}
+                    <tr>
+                        <td><strong>{{.Name}}</strong></td>
+                        <td><code>{{.Type}}</code></td>
+                        <td>
+                            {{if .Nullable}}
+                            <span class="badge badge-secondary">NULL</span>
+                            {{else}}
+                            <span class="badge badge-primary">NOT NULL</span>
+                            {{end}}
+                        </td>
+                        <td>{{if .Default}}<code>{{.Default}}</code>{{else}}<span class="text-muted">-</span>{{end}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Sample Data</h3>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {{if .SampleData}}
+        <div class="table-container" style="border: none; box-shadow: none;">
+            <table>
+                <thead>
+                    <tr>
+                        {{range .Columns}}
+                        <th>{{.Name}}</th>
+                        {{end}}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .SampleData}}
+                    <tr>
+                        {{range .}}
+                        <td>{{.}}</td>
+                        {{end}}
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{else}}
+        <div class="empty-state">
+            <div class="empty-state-icon">📭</div>
+            <h3>No Data</h3>
+            <p>This table is empty</p>
+        </div>
+        {{end}}
+    </div>
+</div>
+{{end}}

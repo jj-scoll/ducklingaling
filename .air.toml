@@ -1,0 +1,38 @@
+# Air configuration for hot reload
+# https://github.com/air-verse/air
+
+root = "."
+tmp_dir = "tmp"
+
+[build]
+# Build command
+cmd = "go build -o ./tmp/ducklingaling ./cmd/ducklingaling"
+# Binary output path
+bin = "./tmp/ducklingaling"
+# Arguments for the binary
+args_bin = ["serve", "--config", "config.yaml"]
+# Watch these extensions
+include_ext = ["go", "tpl", "tmpl", "html", "css", "js"]
+# Exclude these directories
+exclude_dir = ["assets", "tmp", "vendor", "node_modules", ".git", "python", ".venv", "bin", "data"]
+# Exclude unchanged files
+exclude_unchanged = true
+# Follow symlinks
+follow_symlink = false
+# Poll interval for file watcher (if using poll mode)
+poll = false
+poll_interval = 500
+
+[log]
+# Show build log in terminal
+main_only = false
+
+[color]
+main = "magenta"
+watcher = "cyan"
+build = "yellow"
+runner = "green"
+
+[misc]
+# Clean tmp folder on exit
+clean_on_exit = true

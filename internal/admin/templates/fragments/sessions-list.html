@@ -1,0 +1,97 @@
+{{if .Success}}
+<div class="alert alert-success mb-4" id="session-alert">
+    <strong>Success!</strong> {{.Success}}
+</div>
+{{end}}
+
+{{if .Error}}
+<div class="alert alert-error mb-4" id="session-alert">
+    <strong>Error:</strong> {{.Error}}
+</div>
+{{end}}
+
+<div class="card">
+    <div class="card-header">
+        <h3>Active Sessions</h3>
+        <div class="card-actions">
+            {{if gt (len .Sessions) 1}}
+            <form hx-post="/admin/sessions"
+                  hx-target="#sessions-container"
+                  hx-confirm="Are you sure you want to revoke all other sessions? This will log out all other devices."
+                  class="inline-form">
+                <input type="hidden" name="action" value="revoke_all">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Revoke All Other Sessions</button>
+            </form>
+            {{end}}
+        </div>
+    </div>
+    <div class="card-body">
+        {{if .Sessions}}
+        <div class="sessions-list">
+            {{range .Sessions}}
+            <div class="session-card {{if .IsCurrent}}session-current{{end}}">
+                <div class="session-info">
+                    <div class="session-header">
+                        <span class="session-icon">{{if .IsCurrent}}🟢{{else}}🔵{{end}}</span>
+                        <div class="session-details">
+                            <div class="session-username">
+                                <strong>{{.Username}}</strong>
+                                {{if .IsCurrent}}<span class="badge badge-success">Current Session</span>{{end}}
+                            </div>
+                            <div class="session-meta">
+                                <span class="session-ip">📍 {{.IPAddress}}</span>
+                                <span class="session-separator">•</span>
+                                <span class="session-created" title="Created at {{.CreatedAt}}">Created {{.CreatedAt}}</span>
+                                <span class="session-separator">•</span>
+                                <span class="session-lastseen" title="Last seen at {{.LastSeen}}">Last active {{.LastSeen}}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {{if not .IsCurrent}}
+                <div class="session-actions">
+                    <form hx-post="/admin/sessions"
+                          hx-target="#sessions-container"
+                          hx-confirm="Are you sure you want to revoke this session?">
+                        <input type="hidden" name="action" value="revoke">
+                        <input type="hidden" name="session_id" value="{{.ID}}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                    </form>
+                </div>
+                {{end}}
+            </div>
+            {{end}}
+        </div>
+        {{else}}
+        <div class="empty-state">
+            <div class="empty-state-icon">🔒</div>
+            <h3>No Active Sessions</h3>
+            <p>There are currently no active sessions.</p>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<div class="card mt-6">
+    <div class="card-header">
+        <h3>Session Information</h3>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <div>
+                <strong>About Sessions</strong>
+                <p class="mt-2 mb-0">Sessions are created when you log in to the admin interface. You can revoke sessions to log out specific devices or browsers. Your current session cannot be revoked from this page.</p>
+            </div>
+        </div>
+        <div class="config-grid mt-4">
+            <div class="config-item">
+                <span class="config-key">Total Active Sessions</span>
+                <span class="config-value">{{len .Sessions}}</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Session Timeout</span>
+                <span class="config-value">{{.SessionTimeout}}</span>
+            </div>
+        </div>
+    </div>
+</div>

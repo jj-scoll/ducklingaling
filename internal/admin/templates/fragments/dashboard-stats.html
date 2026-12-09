@@ -1,0 +1,27 @@
+<div class="stats-grid">
+    <div class="stat-card success">
+        <h4>Uptime</h4>
+        <p class="stat-value">{{.Status.Uptime}}</p>
+        <p class="stat-label">Server running time</p>
+    </div>
+    <div class="stat-card info">
+        <h4>Active Connections</h4>
+        <p class="stat-value">{{.Status.ActiveConnections}}</p>
+        <p class="stat-label">Currently connected clients</p>
+    </div>
+    <div class="stat-card">
+        <h4>Total Connections</h4>
+        <p class="stat-value">{{.Status.TotalConnections}}</p>
+        <p class="stat-label">Since server start</p>
+    </div>
+    <div class="stat-card">
+        <h4>Total Queries</h4>
+        <p class="stat-value">{{.Status.TotalQueries}}</p>
+        <p class="stat-label">Queries executed</p>
+    </div>
+    <div class="stat-card warning">
+        <h4>Avg Latency</h4>
+        <p class="stat-value">{{.Status.AvgLatency}}</p>
+        <p class="stat-label">Query response time</p>
+    </div>
+</div>

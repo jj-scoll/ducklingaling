@@ -1,0 +1,57 @@
+{{if .History}}
+<div class="card">
+    <div class="card-header">
+        <h3>Query History</h3>
+        <p style="font-size: 0.875rem; color: #6b7280; margin: 0.5rem 0 0 0;">Click on any query to load it into the editor</p>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        <div class="table-container" style="border: none; box-shadow: none;">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">Status</th>
+                        <th>Query</th>
+                        <th style="width: 120px;">User</th>
+                        <th style="width: 100px;">Time</th>
+                        <th style="width: 100px;">Duration</th>
+                        <th style="width: 80px;">Rows</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range .History}}
+                    <tr class="history-row" data-sql="{{.SQL}}" style="cursor: pointer;" onclick="loadQueryIntoEditor(this.getAttribute('data-sql'))">
+                        <td>
+                            {{if .Success}}
+                            <span style="color: #10b981; font-size: 1.25rem;" title="Success">✓</span>
+                            {{else}}
+                            <span style="color: #ef4444; font-size: 1.25rem;" title="{{.ErrorMessage}}">✗</span>
+                            {{end}}
+                        </td>
+                        <td>
+                            <span title="{{.SQL}}">{{.TruncatedSQL}}</span>
+                        </td>
+                        <td>{{.Username}}</td>
+                        <td title="{{.TimestampFull}}">{{.Timestamp}}</td>
+                        <td>{{.ExecutionTime}}</td>
+                        <td>{{.RowCount}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{{else}}
+<div class="card">
+    <div class="card-header">
+        <h3>Query History</h3>
+    </div>
+    <div class="card-body">
+        <div class="empty-state">
+            <div class="empty-state-icon">📜</div>
+            <h3>No Query History</h3>
+            <p>Execute a query to see it appear here</p>
+        </div>
+    </div>
+</div>
+{{end}}

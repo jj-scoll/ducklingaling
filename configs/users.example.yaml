@@ -1,0 +1,72 @@
+# DuckDB Layer Users Configuration
+# Copy to users.yaml and customize for your environment
+
+# AUTHENTICATION METHODS:
+# The DuckDB Layer supports PostgreSQL-compatible authentication methods:
+#
+# 1. trust: No password required (development only, NOT recommended for production)
+#    - Simply accept any connection without authentication
+#
+# 2. cleartext: Plain text password authentication (simple but less secure)
+#    - Store passwords in plain text in this file
+#    - Password transmitted in cleartext during auth handshake
+#    - Example: password_hash: "mypassword"
+#
+# 3. md5: MD5-hashed password authentication (PostgreSQL compatible)
+#    - Store MD5 hash of (password + username) in this file
+#    - More secure than cleartext but still considered weak by modern standards
+#    - Example: password_hash: "md5" + md5("mypassword" + "username")
+#    - Generate with: echo -n "passwordusername" | md5sum
+#
+# SECURITY RECOMMENDATIONS:
+# - Never commit users.yaml with real credentials to version control
+# - Use strong, unique passwords for each user
+# - Limit database access using the databases array
+# - Consider using scram-sha-256 authentication if supported
+# - Rotate passwords regularly
+# - Use environment-specific configuration (dev, staging, prod)
+# - Store production credentials in a secure secrets management system
+
+users:
+  # Admin user with full access to all databases
+  - username: admin
+    # For cleartext auth (dev only): use plain password
+    # For md5 auth: use md5(password + username) hash
+    # IMPORTANT: Change this password in production!
+    password_hash: "admin"
+    # Empty databases array grants access to all databases
+    databases: []
+
+  # Read-only user for analytics and reporting
+  - username: readonly
+    password_hash: "readonly"
+    # Restrict access to specific databases only
+    databases:
+      - analytics
+      - reporting
+
+  # Application service account with limited scope
+  - username: app
+    password_hash: "appsecret"
+    # Grant access only to the main application database
+    databases:
+      - main
+
+  # Example: User with MD5 hashed password
+  # - username: secure_user
+  #   # Generated with: echo -n "secretpasswordsecure_user" | md5sum
+  #   password_hash: "md5a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p"
+  #   databases:
+  #     - production_db
+
+# DATABASE ACCESS CONTROL:
+# - databases: [] (empty array) = user has access to ALL databases
+# - databases: [db1, db2] = user can only access db1 and db2
+# - Unlisted databases will be denied for users with specific database grants
+#
+# USAGE:
+# 1. Copy this file to users.yaml: cp users.example.yaml users.yaml
+# 2. Edit users.yaml with your actual users and credentials
+# 3. Ensure users.yaml is in .gitignore to prevent credential leakage
+# 4. Configure the auth_method in your DuckDB Layer server configuration
+# 5. Restart the server to apply changes

@@ -1,0 +1,92 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="cache-status">
+    <span class="cache-indicator" id="cacheIndicator">●</span>
+    <span>Last updated: <span id="cacheTime">{{.CacheTime}}</span></span>
+    <button class="btn btn-sm btn-outline" onclick="location.reload()">Refresh Now</button>
+</div>
+
+{{if .Tables}}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Schema</th>
+                <th>Table Name</th>
+                <th class="numeric">Rows</th>
+                <th class="numeric">Columns</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{range .Tables}}
+            <tr>
+                <td><span class="badge badge-secondary">{{.Schema}}</span></td>
+                <td><strong>{{.Name}}</strong></td>
+                <td class="numeric">{{.RowCount}}</td>
+                <td class="numeric">{{.ColumnCount}}</td>
+                <td class="actions">
+                    <a href="/admin/tables/{{.Schema}}/{{.Name}}" class="btn btn-sm btn-outline">View Details</a>
+                </td>
+            </tr>
+            {{end}}
+        </tbody>
+    </table>
+</div>
+{{else}}
+<div class="empty-state">
+    <div class="empty-state-icon">📋</div>
+    <h3>No Tables Found</h3>
+    <p>No tables exist in the database yet. Create tables using the Query page.</p>
+</div>
+{{end}}
+
+<script>
+(function() {
+    let lastTimestamp = {{.CacheTimestamp}};
+    const indicator = document.getElementById('cacheIndicator');
+
+    // Poll for cache updates every 5 seconds
+    setInterval(async function() {
+        try {
+            const response = await fetch('/admin/api/tables/status');
+            const data = await response.json();
+
+            if (data.timestamp > lastTimestamp) {
+                // New data available - show update indicator and reload
+                indicator.style.color = 'var(--success)';
+                indicator.title = 'New data available, reloading...';
+                setTimeout(() => location.reload(), 500);
+            }
+        } catch (e) {
+            // Ignore fetch errors
+        }
+    }, 5000);
+})();
+</script>
+
+<style>
+.cache-status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: var(--bg-secondary);
+    border-radius: 0.5rem;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.cache-indicator {
+    color: var(--primary);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+</style>
+{{end}}

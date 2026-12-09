@@ -1,0 +1,546 @@
+{{template "layout" .}}
+
+{{define "content"}}
+{{if .SuccessMsg}}
+<div class="alert alert-success">{{.SuccessMsg}}</div>
+{{end}}
+{{if .ErrorMsg}}
+<div class="alert alert-danger">{{.ErrorMsg}}</div>
+{{end}}
+
+{{if .CanSave}}
+<div class="config-info">
+    <p>Configuration file: <code>{{.ConfigPath}}</code></p>
+    <p class="config-note">Changes will be saved to disk but require a server restart to take effect.</p>
+</div>
+<form method="POST" action="/admin/config">
+{{end}}
+
+<!-- SERVER SECTION -->
+<div class="config-section">
+    <h3>Server</h3>
+    <div class="config-grid">
+        <div class="config-item">
+            <label class="config-key" for="server_host">Host</label>
+            {{if .CanSave}}
+            <input type="text" id="server_host" name="server_host" class="config-input" value="{{.Config.Server.Host}}">
+            {{else}}
+            <span class="config-value">{{.Config.Server.Host}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="server_port">Port</label>
+            {{if .CanSave}}
+            <input type="number" id="server_port" name="server_port" class="config-input" value="{{.Config.Server.Port}}" min="1" max="65535">
+            {{else}}
+            <span class="config-value">{{.Config.Server.Port}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="server_max_connections">Max Connections</label>
+            {{if .CanSave}}
+            <input type="number" id="server_max_connections" name="server_max_connections" class="config-input" value="{{.Config.Server.MaxConnections}}" min="1">
+            {{else}}
+            <span class="config-value">{{.Config.Server.MaxConnections}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="server_query_timeout">Query Timeout</label>
+            {{if .CanSave}}
+            <input type="text" id="server_query_timeout" name="server_query_timeout" class="config-input" value="{{.Config.Server.QueryTimeout}}" placeholder="e.g., 30s, 1m">
+            {{else}}
+            <span class="config-value">{{.Config.Server.QueryTimeout}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="server_max_result_rows">Max Result Rows</label>
+            {{if .CanSave}}
+            <input type="number" id="server_max_result_rows" name="server_max_result_rows" class="config-input" value="{{.Config.Server.MaxResultRows}}" min="0" title="0 = no limit">
+            {{else}}
+            <span class="config-value">{{.Config.Server.MaxResultRows}}</span>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<!-- AUTHENTICATION SECTION -->
+<div class="config-section">
+    <h3>Authentication</h3>
+    <div class="config-grid">
+        <div class="config-item">
+            <label class="config-key" for="auth_method">Method</label>
+            {{if .CanSave}}
+            <select id="auth_method" name="auth_method" class="config-input">
+                <option value="cleartext" {{if eq .Config.Auth.Method "cleartext"}}selected{{end}}>cleartext</option>
+                <option value="md5" {{if eq .Config.Auth.Method "md5"}}selected{{end}}>md5</option>
+                <option value="scram-sha-256" {{if eq .Config.Auth.Method "scram-sha-256"}}selected{{end}}>scram-sha-256</option>
+            </select>
+            {{else}}
+            <span class="config-value">{{.Config.Auth.Method}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="auth_users_file">Users File</label>
+            {{if .CanSave}}
+            <input type="text" id="auth_users_file" name="auth_users_file" class="config-input" value="{{.Config.Auth.UsersFile}}">
+            {{else}}
+            <span class="config-value">{{.Config.Auth.UsersFile}}</span>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<!-- STORAGE SECTION -->
+<div class="config-section">
+    <h3>Storage</h3>
+    <div class="config-grid">
+        <div class="config-item">
+            <label class="config-key" for="storage_type">Type</label>
+            {{if .CanSave}}
+            <select id="storage_type" name="storage_type" class="config-input">
+                <option value="local" {{if eq .Config.Storage.Type "local"}}selected{{end}}>local</option>
+                <option value="s3" {{if eq .Config.Storage.Type "s3"}}selected{{end}}>s3</option>
+            </select>
+            {{else}}
+            <span class="config-value">{{.Config.Storage.Type}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="storage_path">Path</label>
+            {{if .CanSave}}
+            <input type="text" id="storage_path" name="storage_path" class="config-input" value="{{.Config.Storage.Path}}" placeholder="e.g., ./data">
+            {{else}}
+            <span class="config-value">{{if .Config.Storage.Path}}{{.Config.Storage.Path}}{{else}}-{{end}}</span>
+            {{end}}
+        </div>
+    </div>
+    {{if or .Config.Storage.S3 .CanSave}}
+    <div class="config-subsection">
+        <h4>S3 Configuration</h4>
+        <div class="config-grid">
+            <div class="config-item">
+                <label class="config-key" for="storage_s3_bucket">Bucket</label>
+                {{if .CanSave}}
+                <input type="text" id="storage_s3_bucket" name="storage_s3_bucket" class="config-input" value="{{if .Config.Storage.S3}}{{.Config.Storage.S3.Bucket}}{{end}}" placeholder="my-bucket">
+                {{else}}
+                <span class="config-value">{{if .Config.Storage.S3}}{{.Config.Storage.S3.Bucket}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+            <div class="config-item">
+                <label class="config-key" for="storage_s3_prefix">Prefix</label>
+                {{if .CanSave}}
+                <input type="text" id="storage_s3_prefix" name="storage_s3_prefix" class="config-input" value="{{if .Config.Storage.S3}}{{.Config.Storage.S3.Prefix}}{{end}}" placeholder="data/">
+                {{else}}
+                <span class="config-value">{{if .Config.Storage.S3}}{{.Config.Storage.S3.Prefix}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+            <div class="config-item">
+                <label class="config-key" for="storage_s3_region">Region</label>
+                {{if .CanSave}}
+                <input type="text" id="storage_s3_region" name="storage_s3_region" class="config-input" value="{{if .Config.Storage.S3}}{{.Config.Storage.S3.Region}}{{end}}" placeholder="us-east-1">
+                {{else}}
+                <span class="config-value">{{if .Config.Storage.S3}}{{.Config.Storage.S3.Region}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+            <div class="config-item">
+                <label class="config-key" for="storage_s3_endpoint">Endpoint</label>
+                {{if .CanSave}}
+                <input type="text" id="storage_s3_endpoint" name="storage_s3_endpoint" class="config-input" value="{{if .Config.Storage.S3}}{{.Config.Storage.S3.Endpoint}}{{end}}" placeholder="For MinIO, etc.">
+                {{else}}
+                <span class="config-value">{{if .Config.Storage.S3}}{{if .Config.Storage.S3.Endpoint}}{{.Config.Storage.S3.Endpoint}}{{else}}-{{end}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+            <div class="config-item">
+                <label class="config-key" for="storage_s3_credential_source">Credential Source</label>
+                {{if .CanSave}}
+                <select id="storage_s3_credential_source" name="storage_s3_credential_source" class="config-input">
+                    <option value="" {{if not .Config.Storage.S3}}selected{{else}}{{if eq .Config.Storage.S3.CredentialSource ""}}selected{{end}}{{end}}>default (env)</option>
+                    <option value="env" {{if .Config.Storage.S3}}{{if eq .Config.Storage.S3.CredentialSource "env"}}selected{{end}}{{end}}>env</option>
+                    <option value="profile" {{if .Config.Storage.S3}}{{if eq .Config.Storage.S3.CredentialSource "profile"}}selected{{end}}{{end}}>profile</option>
+                    <option value="sso" {{if .Config.Storage.S3}}{{if eq .Config.Storage.S3.CredentialSource "sso"}}selected{{end}}{{end}}>sso</option>
+                    <option value="iam" {{if .Config.Storage.S3}}{{if eq .Config.Storage.S3.CredentialSource "iam"}}selected{{end}}{{end}}>iam</option>
+                </select>
+                {{else}}
+                <span class="config-value">{{if .Config.Storage.S3}}{{if .Config.Storage.S3.CredentialSource}}{{.Config.Storage.S3.CredentialSource}}{{else}}env{{end}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+            <div class="config-item">
+                <label class="config-key" for="storage_s3_profile">AWS Profile</label>
+                {{if .CanSave}}
+                <input type="text" id="storage_s3_profile" name="storage_s3_profile" class="config-input" value="{{if .Config.Storage.S3}}{{.Config.Storage.S3.Profile}}{{end}}" placeholder="default">
+                {{else}}
+                <span class="config-value">{{if .Config.Storage.S3}}{{if .Config.Storage.S3.Profile}}{{.Config.Storage.S3.Profile}}{{else}}-{{end}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+            <div class="config-item">
+                <label class="config-key" for="storage_s3_refresh">Auto Refresh Creds</label>
+                {{if .CanSave}}
+                <label class="toggle">
+                    <input type="checkbox" id="storage_s3_refresh" name="storage_s3_refresh" {{if .Config.Storage.S3}}{{if .Config.Storage.S3.Refresh}}checked{{end}}{{else}}checked{{end}}>
+                    <span class="toggle-slider"></span>
+                    <span class="toggle-label">Enabled</span>
+                </label>
+                {{else}}
+                <span class="config-value">
+                    {{if .Config.Storage.S3}}{{if .Config.Storage.S3.Refresh}}<span class="badge badge-success">Enabled</span>{{else}}<span class="badge badge-secondary">Disabled</span>{{end}}{{else}}-{{end}}
+                </span>
+                {{end}}
+            </div>
+        </div>
+    </div>
+    {{end}}
+</div>
+
+<!-- CATALOG SECTION -->
+<div class="config-section">
+    <h3>Catalog</h3>
+    <div class="config-grid">
+        <div class="config-item">
+            <label class="config-key" for="catalog_type">Type</label>
+            {{if .CanSave}}
+            <select id="catalog_type" name="catalog_type" class="config-input">
+                <option value="sqlite" {{if eq .Config.Catalog.Type "sqlite"}}selected{{end}}>sqlite</option>
+                <option value="postgres" {{if eq .Config.Catalog.Type "postgres"}}selected{{end}}>postgres</option>
+            </select>
+            {{else}}
+            <span class="config-value">{{.Config.Catalog.Type}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="catalog_path">Path (SQLite)</label>
+            {{if .CanSave}}
+            <input type="text" id="catalog_path" name="catalog_path" class="config-input" value="{{.Config.Catalog.Path}}" placeholder="catalog.db">
+            {{else}}
+            <span class="config-value">{{if .Config.Catalog.Path}}{{.Config.Catalog.Path}}{{else}}-{{end}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="catalog_connection_string">Connection (Postgres)</label>
+            {{if .CanSave}}
+            <input type="text" id="catalog_connection_string" name="catalog_connection_string" class="config-input" value="" placeholder="postgres://user:pass@host:5432/db">
+            {{else}}
+            <span class="config-value">{{if .Config.Catalog.ConnectionString}}{{.Config.Catalog.ConnectionString}}{{else}}-{{end}}</span>
+            {{end}}
+        </div>
+    </div>
+    {{if or .Config.Catalog.AWSSecret .CanSave}}
+    <div class="config-subsection">
+        <h4>AWS Secrets Manager (for Postgres credentials)</h4>
+        <div class="config-grid">
+            <div class="config-item">
+                <label class="config-key" for="catalog_aws_secret_name">Secret Name/ARN</label>
+                {{if .CanSave}}
+                <input type="text" id="catalog_aws_secret_name" name="catalog_aws_secret_name" class="config-input" value="{{if .Config.Catalog.AWSSecret}}{{.Config.Catalog.AWSSecret.Name}}{{end}}" placeholder="my-db-credentials">
+                {{else}}
+                <span class="config-value">{{if .Config.Catalog.AWSSecret}}{{.Config.Catalog.AWSSecret.Name}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+            <div class="config-item">
+                <label class="config-key" for="catalog_aws_secret_region">Region</label>
+                {{if .CanSave}}
+                <input type="text" id="catalog_aws_secret_region" name="catalog_aws_secret_region" class="config-input" value="{{if .Config.Catalog.AWSSecret}}{{.Config.Catalog.AWSSecret.Region}}{{end}}" placeholder="us-east-1">
+                {{else}}
+                <span class="config-value">{{if .Config.Catalog.AWSSecret}}{{if .Config.Catalog.AWSSecret.Region}}{{.Config.Catalog.AWSSecret.Region}}{{else}}-{{end}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+            <div class="config-item">
+                <label class="config-key" for="catalog_aws_secret_profile">AWS Profile</label>
+                {{if .CanSave}}
+                <input type="text" id="catalog_aws_secret_profile" name="catalog_aws_secret_profile" class="config-input" value="{{if .Config.Catalog.AWSSecret}}{{.Config.Catalog.AWSSecret.Profile}}{{end}}" placeholder="default">
+                {{else}}
+                <span class="config-value">{{if .Config.Catalog.AWSSecret}}{{if .Config.Catalog.AWSSecret.Profile}}{{.Config.Catalog.AWSSecret.Profile}}{{else}}-{{end}}{{else}}-{{end}}</span>
+                {{end}}
+            </div>
+        </div>
+    </div>
+    {{end}}
+</div>
+
+<!-- CACHE SECTION -->
+<div class="config-section">
+    <h3>Cache</h3>
+    <div class="config-grid">
+        <div class="config-item">
+            <label class="config-key" for="cache_enabled">Status</label>
+            {{if .CanSave}}
+            <label class="toggle">
+                <input type="checkbox" id="cache_enabled" name="cache_enabled" {{if .Config.Cache.Enabled}}checked{{end}}>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">{{if .Config.Cache.Enabled}}Enabled{{else}}Disabled{{end}}</span>
+            </label>
+            {{else}}
+            <span class="config-value">
+                {{if .Config.Cache.Enabled}}
+                <span class="badge badge-success">Enabled</span>
+                {{else}}
+                <span class="badge badge-secondary">Disabled</span>
+                {{end}}
+            </span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="cache_max_memory">Max Memory</label>
+            {{if .CanSave}}
+            <input type="text" id="cache_max_memory" name="cache_max_memory" class="config-input" value="{{.Config.Cache.MaxMemory}}" placeholder="e.g., 1GB, 512MB">
+            {{else}}
+            <span class="config-value">{{.Config.Cache.MaxMemory}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="cache_path">Path</label>
+            {{if .CanSave}}
+            <input type="text" id="cache_path" name="cache_path" class="config-input" value="{{.Config.Cache.Path}}" placeholder="cache.db">
+            {{else}}
+            <span class="config-value">{{if .Config.Cache.Path}}{{.Config.Cache.Path}}{{else}}-{{end}}</span>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<!-- DUCKDB SECTION -->
+<div class="config-section">
+    <h3>DuckDB</h3>
+    <div class="config-grid">
+        <div class="config-item">
+            <label class="config-key" for="duckdb_threads">Threads</label>
+            {{if .CanSave}}
+            <input type="number" id="duckdb_threads" name="duckdb_threads" class="config-input" value="{{.Config.DuckDB.Threads}}" min="0" title="0 = use all available cores">
+            {{else}}
+            <span class="config-value">{{.Config.DuckDB.Threads}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="duckdb_memory_limit">Memory Limit</label>
+            {{if .CanSave}}
+            <input type="text" id="duckdb_memory_limit" name="duckdb_memory_limit" class="config-input" value="{{.Config.DuckDB.MemoryLimit}}" placeholder="e.g., 4GB, 8GB">
+            {{else}}
+            <span class="config-value">{{if .Config.DuckDB.MemoryLimit}}{{.Config.DuckDB.MemoryLimit}}{{else}}-{{end}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="duckdb_parquet_compression">Parquet Compression</label>
+            {{if .CanSave}}
+            <select id="duckdb_parquet_compression" name="duckdb_parquet_compression" class="config-input">
+                <option value="snappy" {{if eq .Config.DuckDB.ParquetCompression "snappy"}}selected{{end}}>snappy (fast)</option>
+                <option value="zstd" {{if eq .Config.DuckDB.ParquetCompression "zstd"}}selected{{end}}>zstd (smaller files)</option>
+                <option value="gzip" {{if eq .Config.DuckDB.ParquetCompression "gzip"}}selected{{end}}>gzip</option>
+                <option value="lz4" {{if eq .Config.DuckDB.ParquetCompression "lz4"}}selected{{end}}>lz4</option>
+                <option value="uncompressed" {{if eq .Config.DuckDB.ParquetCompression "uncompressed"}}selected{{end}}>uncompressed</option>
+            </select>
+            {{else}}
+            <span class="config-value">{{.Config.DuckDB.ParquetCompression}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="duckdb_parquet_compression_level">Compression Level</label>
+            {{if .CanSave}}
+            <input type="number" id="duckdb_parquet_compression_level" name="duckdb_parquet_compression_level" class="config-input" value="{{.Config.DuckDB.ParquetCompressionLevel}}" min="1" max="22" title="For zstd: 1-22">
+            {{else}}
+            <span class="config-value">{{.Config.DuckDB.ParquetCompressionLevel}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="duckdb_parquet_row_group_size">Row Group Size</label>
+            {{if .CanSave}}
+            <input type="number" id="duckdb_parquet_row_group_size" name="duckdb_parquet_row_group_size" class="config-input" value="{{.Config.DuckDB.ParquetRowGroupSize}}" min="0" title="0 = DuckDB default (122880)">
+            {{else}}
+            <span class="config-value">{{.Config.DuckDB.ParquetRowGroupSize}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="duckdb_parquet_dictionary_ratio">Dictionary Ratio Threshold</label>
+            {{if .CanSave}}
+            <input type="number" id="duckdb_parquet_dictionary_ratio" name="duckdb_parquet_dictionary_ratio" class="config-input" value="{{.Config.DuckDB.ParquetDictionaryRatioThreshold}}" step="0.1" title="0=always, -1=never, 1.0=default">
+            {{else}}
+            <span class="config-value">{{.Config.DuckDB.ParquetDictionaryRatioThreshold}}</span>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<!-- MAINTENANCE SECTION -->
+<div class="config-section">
+    <h3>Maintenance</h3>
+    <div class="config-grid">
+        <div class="config-item">
+            <label class="config-key" for="maintenance_enabled">Status</label>
+            {{if .CanSave}}
+            <label class="toggle">
+                <input type="checkbox" id="maintenance_enabled" name="maintenance_enabled" {{if .Config.Maintenance.Enabled}}checked{{end}}>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">{{if .Config.Maintenance.Enabled}}Enabled{{else}}Disabled{{end}}</span>
+            </label>
+            {{else}}
+            <span class="config-value">
+                {{if .Config.Maintenance.Enabled}}
+                <span class="badge badge-success">Enabled</span>
+                {{else}}
+                <span class="badge badge-secondary">Disabled</span>
+                {{end}}
+            </span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_dry_run">Dry Run</label>
+            {{if .CanSave}}
+            <label class="toggle">
+                <input type="checkbox" id="maintenance_dry_run" name="maintenance_dry_run" {{if .Config.Maintenance.DryRun}}checked{{end}}>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">{{if .Config.Maintenance.DryRun}}Active{{else}}Off{{end}}</span>
+            </label>
+            {{else}}
+            <span class="config-value">
+                {{if .Config.Maintenance.DryRun}}
+                <span class="badge badge-warning">Active</span>
+                {{else}}
+                <span class="badge badge-secondary">Off</span>
+                {{end}}
+            </span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_checkpoint_interval">Checkpoint Interval</label>
+            {{if .CanSave}}
+            <input type="text" id="maintenance_checkpoint_interval" name="maintenance_checkpoint_interval" class="config-input" value="{{.Config.Maintenance.CheckpointInterval}}" placeholder="e.g., 24h, 168h">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.CheckpointInterval}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_expire_snapshots_interval">Expire Snapshots Interval</label>
+            {{if .CanSave}}
+            <input type="text" id="maintenance_expire_snapshots_interval" name="maintenance_expire_snapshots_interval" class="config-input" value="{{.Config.Maintenance.ExpireSnapshotsInterval}}" placeholder="e.g., 168h">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.ExpireSnapshotsInterval}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_expire_snapshots_older_than">Expire Snapshots Older Than</label>
+            {{if .CanSave}}
+            <input type="text" id="maintenance_expire_snapshots_older_than" name="maintenance_expire_snapshots_older_than" class="config-input" value="{{.Config.Maintenance.ExpireSnapshotsOlderThan}}" placeholder="e.g., 168h, 720h">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.ExpireSnapshotsOlderThan}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_cleanup_files_interval">Cleanup Files Interval</label>
+            {{if .CanSave}}
+            <input type="text" id="maintenance_cleanup_files_interval" name="maintenance_cleanup_files_interval" class="config-input" value="{{.Config.Maintenance.CleanupFilesInterval}}" placeholder="e.g., 168h">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.CleanupFilesInterval}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_cleanup_files_older_than">Cleanup Files Older Than</label>
+            {{if .CanSave}}
+            <input type="text" id="maintenance_cleanup_files_older_than" name="maintenance_cleanup_files_older_than" class="config-input" value="{{.Config.Maintenance.CleanupFilesOlderThan}}" placeholder="e.g., 168h, 336h">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.CleanupFilesOlderThan}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_orphan_cleanup_interval">Orphan Cleanup Interval</label>
+            {{if .CanSave}}
+            <input type="text" id="maintenance_orphan_cleanup_interval" name="maintenance_orphan_cleanup_interval" class="config-input" value="{{.Config.Maintenance.OrphanCleanupInterval}}" placeholder="e.g., 720h">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.OrphanCleanupInterval}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_merge_files_interval">Merge Files Interval</label>
+            {{if .CanSave}}
+            <input type="text" id="maintenance_merge_files_interval" name="maintenance_merge_files_interval" class="config-input" value="{{.Config.Maintenance.MergeFilesInterval}}" placeholder="e.g., 168h">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.MergeFilesInterval}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_rewrite_files_interval">Rewrite Files Interval</label>
+            {{if .CanSave}}
+            <input type="text" id="maintenance_rewrite_files_interval" name="maintenance_rewrite_files_interval" class="config-input" value="{{.Config.Maintenance.RewriteFilesInterval}}" placeholder="e.g., 168h">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.RewriteFilesInterval}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="maintenance_rewrite_delete_threshold">Rewrite Delete Threshold</label>
+            {{if .CanSave}}
+            <input type="number" id="maintenance_rewrite_delete_threshold" name="maintenance_rewrite_delete_threshold" class="config-input" value="{{.Config.Maintenance.RewriteDeleteThreshold}}" step="0.05" min="0" max="1" title="0.5=50%, 0.95=95%">
+            {{else}}
+            <span class="config-value">{{.Config.Maintenance.RewriteDeleteThreshold}}</span>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<!-- ADMIN SECTION -->
+<div class="config-section">
+    <h3>Admin UI</h3>
+    <div class="config-grid">
+        <div class="config-item">
+            <label class="config-key" for="admin_enabled">Status</label>
+            {{if .CanSave}}
+            <label class="toggle">
+                <input type="checkbox" id="admin_enabled" name="admin_enabled" {{if .Config.Admin.Enabled}}checked{{end}}>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">{{if .Config.Admin.Enabled}}Enabled{{else}}Disabled{{end}}</span>
+            </label>
+            {{else}}
+            <span class="config-value">
+                {{if .Config.Admin.Enabled}}
+                <span class="badge badge-success">Enabled</span>
+                {{else}}
+                <span class="badge badge-secondary">Disabled</span>
+                {{end}}
+            </span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="admin_port">Port</label>
+            {{if .CanSave}}
+            <input type="number" id="admin_port" name="admin_port" class="config-input" value="{{.Config.Admin.Port}}" min="1" max="65535">
+            {{else}}
+            <span class="config-value">{{.Config.Admin.Port}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="admin_session_timeout">Session Timeout</label>
+            {{if .CanSave}}
+            <input type="text" id="admin_session_timeout" name="admin_session_timeout" class="config-input" value="{{.Config.Admin.SessionTimeout}}" placeholder="e.g., 30m, 1h">
+            {{else}}
+            <span class="config-value">{{.Config.Admin.SessionTimeout}}</span>
+            {{end}}
+        </div>
+        <div class="config-item">
+            <label class="config-key" for="admin_secure_cookies">Secure Cookies</label>
+            {{if .CanSave}}
+            <label class="toggle">
+                <input type="checkbox" id="admin_secure_cookies" name="admin_secure_cookies" {{if .Config.Admin.SecureCookies}}checked{{end}}>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">{{if .Config.Admin.SecureCookies}}HTTPS Only{{else}}Allow HTTP{{end}}</span>
+            </label>
+            {{else}}
+            <span class="config-value">
+                {{if .Config.Admin.SecureCookies}}
+                <span class="badge badge-success">HTTPS Only</span>
+                {{else}}
+                <span class="badge badge-warning">Allow HTTP</span>
+                {{end}}
+            </span>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+{{if .CanSave}}
+<div class="config-actions">
+    <button type="submit" class="btn btn-primary">Save Configuration</button>
+    <a href="/admin/config" class="btn btn-secondary">Reset</a>
+</div>
+</form>
+{{else}}
+<div class="config-info">
+    <p class="config-note">Configuration editing is disabled. Server was started without a config file or config path is not set.</p>
+</div>
+{{end}}
+{{end}}

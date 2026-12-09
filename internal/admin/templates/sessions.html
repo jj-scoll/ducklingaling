@@ -1,0 +1,372 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="sessions-header">
+    <div class="refresh-status">
+        <span class="refresh-indicator htmx-indicator" id="sessionsIndicator">●</span>
+        <span>Auto-refresh every 10 seconds</span>
+        <button class="btn btn-sm btn-outline"
+                hx-get="/admin/api/sessions/list"
+                hx-target="#sessions-container"
+                hx-indicator="#sessionsIndicator">
+            Refresh Now
+        </button>
+    </div>
+</div>
+
+<!-- Auto-refreshing sessions container -->
+<div class="sessions-page">
+    <div id="sessions-container"
+         hx-get="/admin/api/sessions/list"
+         hx-trigger="load, every 10s"
+         hx-indicator="#sessionsIndicator">
+
+        <!-- Initial server-rendered content -->
+        {{if .Success}}
+        <div class="alert alert-success mb-4" id="session-alert">
+            <strong>Success!</strong> {{.Success}}
+        </div>
+        {{end}}
+
+        {{if .Error}}
+        <div class="alert alert-error mb-4" id="session-alert">
+            <strong>Error:</strong> {{.Error}}
+        </div>
+        {{end}}
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Active Sessions</h3>
+                <div class="card-actions">
+                    {{if gt (len .Sessions) 1}}
+                    <form hx-post="/admin/sessions"
+                          hx-target="#sessions-container"
+                          hx-confirm="Are you sure you want to revoke all other sessions? This will log out all other devices."
+                          class="inline-form">
+                        <input type="hidden" name="action" value="revoke_all">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Revoke All Other Sessions</button>
+                    </form>
+                    {{end}}
+                </div>
+            </div>
+            <div class="card-body">
+                {{if .Sessions}}
+                <div class="sessions-list">
+                    {{range .Sessions}}
+                    <div class="session-card {{if .IsCurrent}}session-current{{end}}">
+                        <div class="session-info">
+                            <div class="session-header">
+                                <span class="session-icon">{{if .IsCurrent}}🟢{{else}}🔵{{end}}</span>
+                                <div class="session-details">
+                                    <div class="session-username">
+                                        <strong>{{.Username}}</strong>
+                                        {{if .IsCurrent}}<span class="badge badge-success">Current Session</span>{{end}}
+                                    </div>
+                                    <div class="session-meta">
+                                        <span class="session-ip">📍 {{.IPAddress}}</span>
+                                        <span class="session-separator">•</span>
+                                        <span class="session-created" title="Created at {{.CreatedAt}}">Created {{.CreatedAt}}</span>
+                                        <span class="session-separator">•</span>
+                                        <span class="session-lastseen" title="Last seen at {{.LastSeen}}">Last active {{.LastSeen}}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {{if not .IsCurrent}}
+                        <div class="session-actions">
+                            <form hx-post="/admin/sessions"
+                                  hx-target="#sessions-container"
+                                  hx-confirm="Are you sure you want to revoke this session?">
+                                <input type="hidden" name="action" value="revoke">
+                                <input type="hidden" name="session_id" value="{{.ID}}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                            </form>
+                        </div>
+                        {{end}}
+                    </div>
+                    {{end}}
+                </div>
+                {{else}}
+                <div class="empty-state">
+                    <div class="empty-state-icon">🔒</div>
+                    <h3>No Active Sessions</h3>
+                    <p>There are currently no active sessions.</p>
+                </div>
+                {{end}}
+            </div>
+        </div>
+
+        <div class="card mt-6">
+            <div class="card-header">
+                <h3>Session Information</h3>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <div>
+                        <strong>About Sessions</strong>
+                        <p class="mt-2 mb-0">Sessions are created when you log in to the admin interface. You can revoke sessions to log out specific devices or browsers. Your current session cannot be revoked from this page.</p>
+                    </div>
+                </div>
+                <div class="config-grid mt-4">
+                    <div class="config-item">
+                        <span class="config-key">Total Active Sessions</span>
+                        <span class="config-value">{{len .Sessions}}</span>
+                    </div>
+                    <div class="config-item">
+                        <span class="config-key">Session Timeout</span>
+                        <span class="config-value">{{.SessionTimeout}}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.sessions-header {
+    margin-bottom: 1rem;
+}
+
+.refresh-status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+    background: var(--bg-secondary);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.refresh-indicator {
+    color: var(--success);
+    transition: color 0.3s ease;
+}
+
+.htmx-request .refresh-indicator {
+    color: var(--warning);
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+#sessions-container {
+    transition: opacity 0.3s ease;
+}
+
+.htmx-swapping #sessions-container {
+    opacity: 0.7;
+}
+
+.sessions-page {
+    max-width: 1200px;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.inline-form {
+    display: inline;
+}
+
+.sessions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.session-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--bg-primary);
+    transition: all 0.2s ease;
+}
+
+.session-card:hover {
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.session-current {
+    border-color: var(--success);
+    background-color: rgba(40, 167, 69, 0.05);
+}
+
+.session-info {
+    flex: 1;
+}
+
+.session-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.session-icon {
+    font-size: 1.5rem;
+}
+
+.session-details {
+    flex: 1;
+}
+
+.session-username {
+    font-size: 1.1rem;
+    margin-bottom: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.session-meta {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.session-separator {
+    color: var(--border-color);
+}
+
+.session-ip {
+    font-family: monospace;
+}
+
+.session-actions {
+    margin-left: 1rem;
+}
+
+.btn-outline-danger {
+    background-color: transparent;
+    border: 1px solid var(--danger);
+    color: var(--danger);
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--danger);
+    color: white;
+}
+
+.badge-success {
+    background-color: var(--success);
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.alert-success {
+    background-color: rgba(40, 167, 69, 0.1);
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.alert-error {
+    background-color: rgba(220, 53, 69, 0.1);
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+.alert-info {
+    background-color: rgba(13, 110, 253, 0.1);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+}
+
+.config-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.config-key {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.config-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+.empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state h3 {
+    margin-bottom: 0.5rem;
+    color: var(--text-primary);
+}
+
+.empty-state p {
+    color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+    .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .card-actions {
+        width: 100%;
+    }
+
+    .card-actions .btn {
+        width: 100%;
+    }
+
+    .session-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .session-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .session-actions .btn {
+        width: 100%;
+    }
+
+    .session-meta {
+        flex-wrap: wrap;
+    }
+}
+</style>
+{{end}}
