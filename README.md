@@ -411,7 +411,7 @@ CALL lake.set_option('rewrite_delete_threshold', '0.95');
 
 ## Performance
 
-See [BENCHMARKS.md](BENCHMARKS.md) for an e-commerce analytics benchmark against PostgreSQL 16 (15M line items, up to 40x faster on analytical queries, 7.4x smaller on disk).
+See [BENCHMARKS.md](BENCHMARKS.md) for an e-commerce analytics benchmark against PostgreSQL 16 (up to 150M line items: 2x to 57x faster on analytical queries, 6.5x smaller on disk).
 
 ### Load Test Results (10 clients, 30s, mixed workload)
 
